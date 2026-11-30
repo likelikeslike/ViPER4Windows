@@ -83,6 +83,9 @@ class ParamRanges {
     'bassMono.frequency': ParamRange(15, 150),
     'bassMono.gain': ParamRange(0.5, 10.0),
     'clarity.gain': ParamRange(0.0, 4.5),
+    'tubeSimulator.model': ParamRange(0, 2),
+    'tubeSimulator.drive': ParamRange(0.0, 1.0),
+    'tubeSimulator.mix': ParamRange(0.0, 1.0),
   };
 
   static int clampInt(String group, String field, int value) {

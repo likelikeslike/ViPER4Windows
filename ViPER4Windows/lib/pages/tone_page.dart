@@ -343,44 +343,64 @@ class TonePage extends StatelessWidget {
   }
 
   Widget _buildTubeSimulator(ViperState state, S l) {
-    final active = state.active.tubeSimulator.enable && state.masterEnabled;
-    return AnimatedOpacity(
-      opacity: state.masterEnabled ? 1.0 : 0.5,
-      duration: const Duration(milliseconds: 200),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.cardBackground,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: active
-                ? AppColors.accent.withValues(alpha: 0.3)
-                : AppColors.cardBorder,
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.tubeSimulator,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: active
-                      ? AppColors.enabledText
-                      : AppColors.disabledText,
+    return EffectCard(
+      title: l.tubeSimulator,
+      masterEnabled: state.masterEnabled,
+      enabled: state.active.tubeSimulator.enable,
+      onToggle: (v) => state.update((s) => s.tubeSimulator.enable = v),
+      controlsAlwaysEnabled: true,
+      child: Column(
+        children: [
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              SizedBox(
+                width: 100,
+                child: Text(
+                  l.model,
+                  style: TextStyle(fontSize: 12, color: AppColors.subtitleText),
                 ),
               ),
-            ),
-            ToggleSwitch(
-              checked: state.active.tubeSimulator.enable,
-              onChanged: state.masterEnabled
-                  ? (v) => state.update((s) => s.tubeSimulator.enable = v)
-                  : null,
-            ),
-          ],
-        ),
+              Expanded(
+                child: ComboBox<int>(
+                  value: state.active.tubeSimulator.model,
+                  items: [
+                    ComboBoxItem(value: 0, child: Text('12AX7')),
+                    ComboBoxItem(value: 1, child: Text('12AU7')),
+                    ComboBoxItem(value: 2, child: Text('6N1P')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      state.update((s) => s.tubeSimulator.model = v);
+                    }
+                  },
+                  isExpanded: true,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LabeledSlider(
+            label: l.drive,
+            value: state.active.tubeSimulator.drive,
+            min: 0.0,
+            max: 1.0,
+            valueFormatter: (v) => '${(v * 100).round()}%',
+            toDisplay: (v) => v * 100,
+            fromDisplay: (v) => v / 100,
+            onChanged: (v) => state.update((s) => s.tubeSimulator.drive = v),
+          ),
+          LabeledSlider(
+            label: l.wetDryMix,
+            value: state.active.tubeSimulator.mix,
+            min: 0.0,
+            max: 1.0,
+            valueFormatter: (v) => '${(v * 100).round()}%',
+            toDisplay: (v) => v * 100,
+            fromDisplay: (v) => v / 100,
+            onChanged: (v) => state.update((s) => s.tubeSimulator.mix = v),
+          ),
+        ],
       ),
     );
   }

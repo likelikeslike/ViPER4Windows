@@ -834,15 +834,29 @@ class PsychoacousticBassState {
 
 class TubeSimulatorState {
   bool enable = false;
+  int model = 0;
+  double drive = 0.5;
+  double mix = 0.3;
 
   void copyFrom(TubeSimulatorState other) {
     enable = other.enable;
+    model = other.model;
+    drive = other.drive;
+    mix = other.mix;
   }
 
-  Map<String, dynamic> toJson() => {'enable': enable};
+  Map<String, dynamic> toJson() => {
+    'enable': enable,
+    'model': model,
+    'drive': drive,
+    'mix': mix,
+  };
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
+    model = j['model'] as int? ?? model;
+    drive = (j['drive'] as num?)?.toDouble() ?? drive;
+    mix = (j['mix'] as num?)?.toDouble() ?? mix;
   }
 }
 
@@ -1019,6 +1033,21 @@ class ModeState {
     if (ax is Map<String, dynamic>) analogX.loadFromJson(ax);
     final sc = j['speakerCorrection'];
     if (sc is Map<String, dynamic>) speakerCorrection.loadFromJson(sc);
+    tubeSimulator.model = ParamRanges.clampInt(
+      'tubeSimulator',
+      'model',
+      tubeSimulator.model,
+    );
+    tubeSimulator.drive = ParamRanges.clampDouble(
+      'tubeSimulator',
+      'drive',
+      tubeSimulator.drive,
+    );
+    tubeSimulator.mix = ParamRanges.clampDouble(
+      'tubeSimulator',
+      'mix',
+      tubeSimulator.mix,
+    );
     clampToRanges();
   }
 

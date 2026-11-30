@@ -7,6 +7,7 @@ class EffectCard extends StatelessWidget {
   final bool masterEnabled;
   final ValueChanged<bool> onToggle;
   final Widget child;
+  final bool controlsAlwaysEnabled;
 
   const EffectCard({
     super.key,
@@ -15,6 +16,7 @@ class EffectCard extends StatelessWidget {
     this.masterEnabled = true,
     required this.onToggle,
     required this.child,
+    this.controlsAlwaysEnabled = false,
   });
 
   @override
@@ -59,9 +61,12 @@ class EffectCard extends StatelessWidget {
             ],
           ),
           content: AnimatedOpacity(
-            opacity: active ? 1.0 : 0.5,
+            opacity: masterEnabled ? 1.0 : 0.5,
             duration: const Duration(milliseconds: 200),
-            child: IgnorePointer(ignoring: !active, child: child),
+            child: IgnorePointer(
+              ignoring: !active && !controlsAlwaysEnabled,
+              child: child,
+            ),
           ),
         ),
       ),

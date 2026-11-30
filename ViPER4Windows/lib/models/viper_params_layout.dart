@@ -2,15 +2,15 @@
 // DO NOT EDIT BY HAND. Regenerate by running `make layout` after
 // any change to ViPERDSP/include/ViPERParams.h.
 //
-// Mirrors viper::ViPERParams byte layout for the shm producer in
-// ConfigChannel.kt. Field offsets are derived from the same C++
-// header the AIDL HAL consumer compiles against — Kotlin and C++
+// Mirrors viper::ViPERParams byte layout for the shm producer
+// in ViPER4Windows's Flutter UI. Field offsets are derived from
+// the same C++ header the APO compiles against — Dart and C++
 // cannot disagree on struct shape.
 // ignore_for_file: constant_identifier_names
 
 abstract final class ViperParamsLayout {
   // Root struct: viper::ViPERParams
-  static const int SIZE = 1144;
+  static const int SIZE = 1156;
   static const int masterLimiter = 0;
   static const int playbackGainControl = 12;
   static const int lufs = 28;
@@ -31,10 +31,10 @@ abstract final class ViperParamsLayout {
   static const int clarity = 452;
   static const int cure = 464;
   static const int tubeSimulator = 472;
-  static const int analogX = 476;
-  static const int speakerCorrection = 484;
-  static const int multibandCompressor = 488;
-  static const int dynamicEq = 856;
+  static const int analogX = 488;
+  static const int speakerCorrection = 496;
+  static const int multibandCompressor = 500;
+  static const int dynamicEq = 868;
 }
 
 abstract final class MasterLimiterLayout {
@@ -203,8 +203,11 @@ abstract final class CureLayout {
 }
 
 abstract final class TubeSimulatorLayout {
-  static const int SIZE = 1;
+  static const int SIZE = 16;
   static const int enable = 0;
+  static const int model = 4;
+  static const int drive = 8;
+  static const int mix = 12;
 }
 
 abstract final class AnalogXLayout {

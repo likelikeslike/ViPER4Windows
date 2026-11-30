@@ -371,6 +371,21 @@ class SharedParamsSerializer {
       tubeSimulator + TubeSimulatorLayout.enable,
       s.tubeSimulator.enable ? 1 : 0,
     );
+    data.setInt32(
+      tubeSimulator + TubeSimulatorLayout.model,
+      s.tubeSimulator.model,
+      le,
+    );
+    data.setFloat32(
+      tubeSimulator + TubeSimulatorLayout.drive,
+      s.tubeSimulator.drive,
+      le,
+    );
+    data.setFloat32(
+      tubeSimulator + TubeSimulatorLayout.mix,
+      s.tubeSimulator.mix,
+      le,
+    );
 
     // AnalogX
     final ax = ViperParamsLayout.analogX;
