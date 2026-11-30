@@ -7,33 +7,6 @@ import 'package:viper4windows/models/viper_state.dart';
 class SharedParamsSerializer {
   SharedParamsSerializer._();
 
-  static int _fetThresholdToRaw(int dB) => (dB / -60.0 * 100).round();
-  static int _fetKneeToRaw(int dB) => (dB / 60.0 * 100).round();
-  static int _fetGainToRaw(int dB) => (dB / 60.0 * 100).round();
-
-  static int _fetAttackMsToRaw(int ms) {
-    final t = ms / 1000.0;
-    if (t <= 0) return 0;
-    final v = (log(t) + 9.21034) / 7.600903;
-    return (v * 100).round().clamp(0, 200);
-  }
-
-  static int _fetReleaseMsToRaw(int ms) {
-    final t = ms / 1000.0;
-    if (t <= 0) return 0;
-    final v = (log(t) + 5.298317) / 5.991465;
-    return (v * 100).round().clamp(0, 200);
-  }
-
-  static int _bassFrequencyToRaw(int v) => v + 15;
-  static int _vseExciterToRaw(int v) => (v * 5.6).round();
-  static int _dynamicSystemStrengthToRaw(int v) => v * 20 + 100;
-  static int _fieldSurroundMidImageToRaw(int v) => v * 10 + 100;
-  static int _fieldSurroundDepthToRaw(int v) => v * 75 + 200;
-  static int _reverbRoomSizeToRaw(int v) => v * 10;
-  static int _reverbWidthToRaw(int v) => v * 10;
-  static int _reverbDampToRaw(int v) => v * 10;
-
   static ByteData serialize(ViperState state) {
     final data = ByteData(ViperParamsLayout.SIZE);
     final s = state.active;
@@ -41,21 +14,9 @@ class SharedParamsSerializer {
 
     // Master Limiter
     final ml = ViperParamsLayout.masterLimiter;
-    data.setFloat32(
-      ml + MasterLimiterLayout.threshold,
-      s.out.limiter / 100.0,
-      le,
-    );
-    data.setFloat32(
-      ml + MasterLimiterLayout.outputVolume,
-      s.out.volume / 100.0,
-      le,
-    );
-    data.setFloat32(
-      ml + MasterLimiterLayout.channelPan,
-      s.out.channelPan / 100.0,
-      le,
-    );
+    data.setFloat32(ml + MasterLimiterLayout.threshold, s.out.limiter, le);
+    data.setFloat32(ml + MasterLimiterLayout.outputVolume, s.out.volume, le);
+    data.setFloat32(ml + MasterLimiterLayout.channelPan, s.out.channelPan, le);
 
     // Playback Gain Control
     final pgc = ViperParamsLayout.playbackGainControl;
@@ -65,25 +26,25 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       pgc + PlaybackGainControlLayout.strength,
-      s.playbackGainControl.strength / 100.0,
+      s.playbackGainControl.strength,
       le,
     );
     data.setFloat32(
       pgc + PlaybackGainControlLayout.maxGain,
-      s.playbackGainControl.maxGain / 100.0,
+      s.playbackGainControl.maxGain,
       le,
     );
     data.setFloat32(
       pgc + PlaybackGainControlLayout.outputThreshold,
-      s.playbackGainControl.outputThreshold / 100.0,
+      s.playbackGainControl.outputThreshold,
       le,
     );
 
     // LUFS Targeting
     final lufs = ViperParamsLayout.lufs;
     data.setUint8(lufs + LufsLayout.enable, s.lufs.enable ? 1 : 0);
-    data.setFloat32(lufs + LufsLayout.target, s.lufs.target / -10.0, le);
-    data.setFloat32(lufs + LufsLayout.maxGain, s.lufs.maxGain / 10.0, le);
+    data.setFloat32(lufs + LufsLayout.target, s.lufs.target, le);
+    data.setFloat32(lufs + LufsLayout.maxGain, s.lufs.maxGain, le);
     data.setInt32(lufs + LufsLayout.speed, s.lufs.speed, le);
 
     // FET Compressor
@@ -94,17 +55,17 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.threshold,
-      _fetThresholdToRaw(s.fetCompressor.threshold) / 100.0,
+      s.fetCompressor.threshold,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.ratio,
-      s.fetCompressor.ratio / 100.0,
+      s.fetCompressor.ratio,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.knee,
-      _fetKneeToRaw(s.fetCompressor.knee) / 100.0,
+      s.fetCompressor.knee,
       le,
     );
     data.setUint8(
@@ -113,7 +74,7 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.gain,
-      _fetGainToRaw(s.fetCompressor.gain) / 100.0,
+      s.fetCompressor.gain,
       le,
     );
     data.setUint8(
@@ -122,7 +83,7 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.attack,
-      _fetAttackMsToRaw(s.fetCompressor.attack) / 100.0,
+      s.fetCompressor.attack,
       le,
     );
     data.setUint8(
@@ -131,7 +92,7 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.release,
-      _fetReleaseMsToRaw(s.fetCompressor.release) / 100.0,
+      s.fetCompressor.release,
       le,
     );
     data.setUint8(
@@ -140,27 +101,27 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.kneeMulti,
-      s.fetCompressor.kneeMulti / 100.0,
+      s.fetCompressor.kneeMulti,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.maxAttack,
-      _fetAttackMsToRaw(s.fetCompressor.maxAttack) / 100.0,
+      s.fetCompressor.maxAttack,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.maxRelease,
-      _fetReleaseMsToRaw(s.fetCompressor.maxRelease) / 100.0,
+      s.fetCompressor.maxRelease,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.crest,
-      _fetReleaseMsToRaw(s.fetCompressor.crest) / 100.0,
+      s.fetCompressor.crest,
       le,
     );
     data.setFloat32(
       fetCompressor + FetCompressorLayout.adapt,
-      s.fetCompressor.adapt / 100.0,
+      s.fetCompressor.adapt,
       le,
     );
     data.setUint8(
@@ -172,12 +133,8 @@ class SharedParamsSerializer {
     final bass = ViperParamsLayout.bass;
     data.setUint8(bass + BassLayout.enable, s.bass.enable ? 1 : 0);
     data.setInt32(bass + BassLayout.mode, s.bass.mode, le);
-    data.setUint32(
-      bass + BassLayout.frequency,
-      _bassFrequencyToRaw(s.bass.frequency),
-      le,
-    );
-    data.setFloat32(bass + BassLayout.gain, s.bass.gain / 100.0, le);
+    data.setUint32(bass + BassLayout.frequency, s.bass.frequency, le);
+    data.setFloat32(bass + BassLayout.gain, s.bass.gain, le);
     data.setUint8(bass + BassLayout.antiPop, s.bass.antiPop ? 1 : 0);
 
     // BassMono
@@ -186,14 +143,10 @@ class SharedParamsSerializer {
     data.setInt32(bassMono + BassMonoLayout.mode, s.bassMono.mode, le);
     data.setUint32(
       bassMono + BassMonoLayout.frequency,
-      _bassFrequencyToRaw(s.bassMono.frequency),
+      s.bassMono.frequency,
       le,
     );
-    data.setFloat32(
-      bassMono + BassMonoLayout.gain,
-      s.bassMono.gain / 100.0,
-      le,
-    );
+    data.setFloat32(bassMono + BassMonoLayout.gain, s.bassMono.gain, le);
     data.setUint8(
       bassMono + BassMonoLayout.antiPop,
       s.bassMono.antiPop ? 1 : 0,
@@ -210,7 +163,7 @@ class SharedParamsSerializer {
       s.psychoacousticBass.cutoff,
       le,
     );
-    data.setUint32(
+    data.setFloat32(
       psy + PsychoacousticBassLayout.intensity,
       s.psychoacousticBass.intensity,
       le,
@@ -220,7 +173,7 @@ class SharedParamsSerializer {
       s.psychoacousticBass.harmonicOrder,
       le,
     );
-    data.setUint32(
+    data.setFloat32(
       psy + PsychoacousticBassLayout.originalLevel,
       s.psychoacousticBass.originalLevel,
       le,
@@ -239,7 +192,7 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       se + SpectrumExtensionLayout.exciter,
-      _vseExciterToRaw(s.spectrumExtension.exciter) / 100.0,
+      s.spectrumExtension.exciter,
       le,
     );
 
@@ -258,7 +211,7 @@ class SharedParamsSerializer {
     data.setUint8(conv + ConvolverLayout.enable, s.convolver.enable ? 1 : 0);
     data.setFloat32(
       conv + ConvolverLayout.crossChannel,
-      s.convolver.crossChannel / 100.0,
+      s.convolver.crossChannel,
       le,
     );
 
@@ -274,19 +227,15 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       fs + FieldSurroundLayout.widening,
-      s.fieldSurround.widening.toDouble(),
+      s.fieldSurround.widening,
       le,
     );
     data.setFloat32(
       fs + FieldSurroundLayout.midImage,
-      _fieldSurroundMidImageToRaw(s.fieldSurround.midImage) / 100.0,
+      s.fieldSurround.midImage,
       le,
     );
-    data.setInt16(
-      fs + FieldSurroundLayout.depth,
-      _fieldSurroundDepthToRaw(s.fieldSurround.depth),
-      le,
-    );
+    data.setInt16(fs + FieldSurroundLayout.depth, s.fieldSurround.depth, le);
 
     // Diff Surround
     final ds = ViperParamsLayout.diffSurround;
@@ -294,18 +243,14 @@ class SharedParamsSerializer {
       ds + DiffSurroundLayout.enable,
       s.diffSurround.enable ? 1 : 0,
     );
-    data.setFloat32(
-      ds + DiffSurroundLayout.delay,
-      s.diffSurround.delay.toDouble(),
-      le,
-    );
+    data.setFloat32(ds + DiffSurroundLayout.delay, s.diffSurround.delay, le);
     data.setUint8(
       ds + DiffSurroundLayout.reverse,
       s.diffSurround.reverse ? 1 : 0,
     );
     data.setFloat32(
       ds + DiffSurroundLayout.wetDryMix,
-      s.diffSurround.wetDryMix / 100.0,
+      s.diffSurround.wetDryMix,
       le,
     );
     data.setFloat32(
@@ -322,17 +267,17 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       si + StereoImagerLayout.lowWidth,
-      s.stereoImager.lowWidth.toDouble(),
+      s.stereoImager.lowWidth,
       le,
     );
     data.setFloat32(
       si + StereoImagerLayout.midWidth,
-      s.stereoImager.midWidth.toDouble(),
+      s.stereoImager.midWidth,
       le,
     );
     data.setFloat32(
       si + StereoImagerLayout.highWidth,
-      s.stereoImager.highWidth.toDouble(),
+      s.stereoImager.highWidth,
       le,
     );
     data.setFloat32(
@@ -361,23 +306,11 @@ class SharedParamsSerializer {
     // Reverb
     final rvb = ViperParamsLayout.reverb;
     data.setUint8(rvb + ReverbLayout.enable, s.reverb.enable ? 1 : 0);
-    data.setFloat32(
-      rvb + ReverbLayout.roomSize,
-      _reverbRoomSizeToRaw(s.reverb.roomSize) / 100.0,
-      le,
-    );
-    data.setFloat32(
-      rvb + ReverbLayout.width,
-      _reverbWidthToRaw(s.reverb.width) / 100.0,
-      le,
-    );
-    data.setFloat32(
-      rvb + ReverbLayout.damp,
-      _reverbDampToRaw(s.reverb.damp) / 100.0,
-      le,
-    );
-    data.setFloat32(rvb + ReverbLayout.wet, s.reverb.wet / 100.0, le);
-    data.setFloat32(rvb + ReverbLayout.dry, s.reverb.dry / 100.0, le);
+    data.setFloat32(rvb + ReverbLayout.roomSize, s.reverb.roomSize, le);
+    data.setFloat32(rvb + ReverbLayout.width, s.reverb.width, le);
+    data.setFloat32(rvb + ReverbLayout.damp, s.reverb.damp, le);
+    data.setFloat32(rvb + ReverbLayout.wet, s.reverb.wet, le);
+    data.setFloat32(rvb + ReverbLayout.dry, s.reverb.dry, le);
 
     // Dynamic System
     final dyn = ViperParamsLayout.dynamicSystem;
@@ -407,17 +340,17 @@ class SharedParamsSerializer {
     );
     data.setFloat32(
       dyn + DynamicSystemLayout.sideGainLow,
-      s.dynamicSystem.sideGainLow / 100.0,
+      s.dynamicSystem.sideGainLow,
       le,
     );
     data.setFloat32(
       dyn + DynamicSystemLayout.sideGainHigh,
-      s.dynamicSystem.sideGainHigh / 100.0,
+      s.dynamicSystem.sideGainHigh,
       le,
     );
     data.setFloat32(
       dyn + DynamicSystemLayout.strength,
-      _dynamicSystemStrengthToRaw(s.dynamicSystem.strength) / 100.0,
+      s.dynamicSystem.strength,
       le,
     );
 
@@ -425,7 +358,7 @@ class SharedParamsSerializer {
     final cla = ViperParamsLayout.clarity;
     data.setUint8(cla + ClarityLayout.enable, s.clarity.enable ? 1 : 0);
     data.setInt32(cla + ClarityLayout.mode, s.clarity.mode, le);
-    data.setFloat32(cla + ClarityLayout.gain, s.clarity.gain / 100.0, le);
+    data.setFloat32(cla + ClarityLayout.gain, s.clarity.gain, le);
 
     // Cure
     final cure = ViperParamsLayout.cure;
@@ -490,17 +423,17 @@ class SharedParamsSerializer {
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.threshold,
-        _fetThresholdToRaw(s.multibandCompressor.thresholds[i]) / 100.0,
+        s.multibandCompressor.thresholds[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.ratio,
-        s.multibandCompressor.ratios[i] / 100.0,
+        s.multibandCompressor.ratios[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.knee,
-        _fetKneeToRaw(s.multibandCompressor.knees[i]) / 100.0,
+        s.multibandCompressor.knees[i],
         le,
       );
       data.setUint8(
@@ -509,7 +442,7 @@ class SharedParamsSerializer {
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.gain,
-        _fetGainToRaw(s.multibandCompressor.gains[i]) / 100.0,
+        s.multibandCompressor.gains[i],
         le,
       );
       data.setUint8(
@@ -518,7 +451,7 @@ class SharedParamsSerializer {
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.attack,
-        _fetAttackMsToRaw(s.multibandCompressor.attacks[i]) / 100.0,
+        s.multibandCompressor.attacks[i],
         le,
       );
       data.setUint8(
@@ -527,7 +460,7 @@ class SharedParamsSerializer {
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.release,
-        _fetReleaseMsToRaw(s.multibandCompressor.releases[i]) / 100.0,
+        s.multibandCompressor.releases[i],
         le,
       );
       data.setUint8(
@@ -536,27 +469,27 @@ class SharedParamsSerializer {
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.kneeMulti,
-        s.multibandCompressor.kneeMultis[i] / 100.0,
+        s.multibandCompressor.kneeMultis[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.maxAttack,
-        _fetAttackMsToRaw(s.multibandCompressor.maxAttacks[i]) / 100.0,
+        s.multibandCompressor.maxAttacks[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.maxRelease,
-        _fetReleaseMsToRaw(s.multibandCompressor.maxReleases[i]) / 100.0,
+        s.multibandCompressor.maxReleases[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.crest,
-        _fetReleaseMsToRaw(s.multibandCompressor.crests[i]) / 100.0,
+        s.multibandCompressor.crests[i],
         le,
       );
       data.setFloat32(
         b + MultibandCompressorBandLayout.adapt,
-        s.multibandCompressor.adapts[i] / 100.0,
+        s.multibandCompressor.adapts[i],
         le,
       );
       data.setUint8(
@@ -579,25 +512,21 @@ class SharedParamsSerializer {
         s.dynamicEq.freqs[i].toDouble(),
         le,
       );
-      data.setFloat32(b + DynamicEqBandLayout.q, s.dynamicEq.qs[i] / 100.0, le);
-      data.setFloat32(
-        b + DynamicEqBandLayout.gain,
-        s.dynamicEq.gains[i] / 10.0,
-        le,
-      );
+      data.setFloat32(b + DynamicEqBandLayout.q, s.dynamicEq.qs[i], le);
+      data.setFloat32(b + DynamicEqBandLayout.gain, s.dynamicEq.gains[i], le);
       data.setFloat32(
         b + DynamicEqBandLayout.threshold,
-        s.dynamicEq.thresholds[i] / 10.0,
+        s.dynamicEq.thresholds[i],
         le,
       );
       data.setFloat32(
         b + DynamicEqBandLayout.attack,
-        s.dynamicEq.attacks[i].toDouble(),
+        s.dynamicEq.attacks[i],
         le,
       );
       data.setFloat32(
         b + DynamicEqBandLayout.release,
-        s.dynamicEq.releases[i].toDouble(),
+        s.dynamicEq.releases[i],
         le,
       );
       data.setInt32(

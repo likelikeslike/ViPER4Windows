@@ -6,8 +6,8 @@ class BuiltinDsDevice {
   final int xHigh;
   final int yLow;
   final int yHigh;
-  final int sideGainLow;
-  final int sideGainHigh;
+  final double sideGainLow;
+  final double sideGainHigh;
 
   const BuiltinDsDevice({
     required this.nameOf,
@@ -30,8 +30,8 @@ class DsDevices {
       xHigh: 6200,
       yLow: 40,
       yHigh: 60,
-      sideGainLow: 10,
-      sideGainHigh: 80,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.8,
     ),
     BuiltinDsDevice(
       nameOf: _highEndHpV2,
@@ -39,8 +39,8 @@ class DsDevices {
       xHigh: 5800,
       yLow: 55,
       yHigh: 80,
-      sideGainLow: 10,
-      sideGainHigh: 70,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.7,
     ),
     BuiltinDsDevice(
       nameOf: _commonHpV2,
@@ -48,8 +48,8 @@ class DsDevices {
       xHigh: 5600,
       yLow: 60,
       yHigh: 105,
-      sideGainLow: 10,
-      sideGainHigh: 50,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.5,
     ),
     BuiltinDsDevice(
       nameOf: _lowEndHpV2,
@@ -57,8 +57,8 @@ class DsDevices {
       xHigh: 5400,
       yLow: 60,
       yHigh: 105,
-      sideGainLow: 10,
-      sideGainHigh: 20,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.2,
     ),
     BuiltinDsDevice(
       nameOf: _commonEpV2,
@@ -66,8 +66,8 @@ class DsDevices {
       xHigh: 5600,
       yLow: 40,
       yHigh: 80,
-      sideGainLow: 50,
-      sideGainHigh: 50,
+      sideGainLow: 0.5,
+      sideGainHigh: 0.5,
     ),
     BuiltinDsDevice(
       nameOf: _extremeHpV1,
@@ -75,8 +75,8 @@ class DsDevices {
       xHigh: 6200,
       yLow: 40,
       yHigh: 80,
-      sideGainLow: 0,
-      sideGainHigh: 20,
+      sideGainLow: 0.0,
+      sideGainHigh: 0.2,
     ),
     BuiltinDsDevice(
       nameOf: _highEndHpV1,
@@ -84,8 +84,8 @@ class DsDevices {
       xHigh: 6200,
       yLow: 40,
       yHigh: 80,
-      sideGainLow: 0,
-      sideGainHigh: 10,
+      sideGainLow: 0.0,
+      sideGainHigh: 0.1,
     ),
     BuiltinDsDevice(
       nameOf: _commonHpV1,
@@ -93,8 +93,8 @@ class DsDevices {
       xHigh: 6200,
       yLow: 40,
       yHigh: 80,
-      sideGainLow: 10,
-      sideGainHigh: 0,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.0,
     ),
     BuiltinDsDevice(
       nameOf: _commonEpV1,
@@ -102,8 +102,8 @@ class DsDevices {
       xHigh: 6200,
       yLow: 40,
       yHigh: 80,
-      sideGainLow: 10,
-      sideGainHigh: 0,
+      sideGainLow: 0.1,
+      sideGainHigh: 0.0,
     ),
   ];
 }

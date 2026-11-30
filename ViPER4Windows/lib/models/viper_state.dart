@@ -9,6 +9,7 @@ import 'package:viper4windows/models/device_settings.dart';
 import 'package:viper4windows/models/dynamic_system_preset.dart';
 import 'package:viper4windows/models/param_ranges.dart';
 import 'package:viper4windows/models/shared_params.dart';
+import 'package:viper4windows/models/viper_units.dart';
 import 'package:viper4windows/services/bulk_data_service.dart';
 import 'package:viper4windows/services/device_detection_service.dart';
 import 'package:viper4windows/services/file_logger.dart';
@@ -20,9 +21,9 @@ final _log = AppLogger('ViperState');
 
 class PlaybackGainControlState {
   bool enable = false;
-  int strength = 100;
-  int maxGain = 100;
-  int outputThreshold = 100;
+  double strength = 1.0;
+  double maxGain = 1.0;
+  double outputThreshold = 1.0;
 
   void copyFrom(PlaybackGainControlState other) {
     enable = other.enable;
@@ -40,29 +41,30 @@ class PlaybackGainControlState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    strength = j['strength'] as int? ?? strength;
-    maxGain = j['maxGain'] as int? ?? maxGain;
-    outputThreshold = j['outputThreshold'] as int? ?? outputThreshold;
+    strength = (j['strength'] as num?)?.toDouble() ?? strength;
+    maxGain = (j['maxGain'] as num?)?.toDouble() ?? maxGain;
+    outputThreshold =
+        (j['outputThreshold'] as num?)?.toDouble() ?? outputThreshold;
   }
 }
 
 class FetCompressorState {
   bool enable = false;
-  int threshold = -18;
-  int ratio = 100;
+  double threshold = compressorDbToRaw(-18.0);
+  double ratio = compressorRatioToRaw(1.0);
   bool kneeAuto = true;
-  int knee = 0;
-  int kneeMulti = 0;
+  double knee = 0.0;
+  double kneeMulti = 0.0;
   bool gainAuto = true;
-  int gain = 0;
+  double gain = 0.0;
   bool attackAuto = true;
-  int attack = 20;
-  int maxAttack = 80;
+  double attack = compressorMsToSeconds(20.0);
+  double maxAttack = compressorMsToSeconds(80.0);
   bool releaseAuto = true;
-  int release = 50;
-  int maxRelease = 100;
-  int crest = 100;
-  int adapt = 50;
+  double release = compressorMsToSeconds(50.0);
+  double maxRelease = compressorMsToSeconds(100.0);
+  double crest = compressorMsToSeconds(100.0);
+  double adapt = compressorAdaptAmountToSeconds(0.5);
   bool noClip = true;
 
   void copyFrom(FetCompressorState other) {
@@ -107,21 +109,21 @@ class FetCompressorState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    threshold = j['threshold'] as int? ?? threshold;
-    ratio = j['ratio'] as int? ?? ratio;
+    threshold = (j['threshold'] as num?)?.toDouble() ?? threshold;
+    ratio = (j['ratio'] as num?)?.toDouble() ?? ratio;
     kneeAuto = j['kneeAuto'] as bool? ?? kneeAuto;
-    knee = j['knee'] as int? ?? knee;
-    kneeMulti = j['kneeMulti'] as int? ?? kneeMulti;
+    knee = (j['knee'] as num?)?.toDouble() ?? knee;
+    kneeMulti = (j['kneeMulti'] as num?)?.toDouble() ?? kneeMulti;
     gainAuto = j['gainAuto'] as bool? ?? gainAuto;
-    gain = j['gain'] as int? ?? gain;
+    gain = (j['gain'] as num?)?.toDouble() ?? gain;
     attackAuto = j['attackAuto'] as bool? ?? attackAuto;
-    attack = j['attack'] as int? ?? attack;
-    maxAttack = j['maxAttack'] as int? ?? maxAttack;
+    attack = (j['attack'] as num?)?.toDouble() ?? attack;
+    maxAttack = (j['maxAttack'] as num?)?.toDouble() ?? maxAttack;
     releaseAuto = j['releaseAuto'] as bool? ?? releaseAuto;
-    release = j['release'] as int? ?? release;
-    maxRelease = j['maxRelease'] as int? ?? maxRelease;
-    crest = j['crest'] as int? ?? crest;
-    adapt = j['adapt'] as int? ?? adapt;
+    release = (j['release'] as num?)?.toDouble() ?? release;
+    maxRelease = (j['maxRelease'] as num?)?.toDouble() ?? maxRelease;
+    crest = (j['crest'] as num?)?.toDouble() ?? crest;
+    adapt = (j['adapt'] as num?)?.toDouble() ?? adapt;
     noClip = j['noClip'] as bool? ?? noClip;
   }
 }
@@ -146,7 +148,7 @@ class DdcState {
 class SpectrumExtensionState {
   bool enable = false;
   int strength = 7600;
-  int exciter = 0;
+  double exciter = 0.0;
 
   void copyFrom(SpectrumExtensionState other) {
     enable = other.enable;
@@ -163,7 +165,7 @@ class SpectrumExtensionState {
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
     strength = j['strength'] as int? ?? strength;
-    exciter = j['exciter'] as int? ?? exciter;
+    exciter = (j['exciter'] as num?)?.toDouble() ?? exciter;
   }
 }
 
@@ -199,7 +201,7 @@ class EqState {
 class ConvolverState {
   bool enable = false;
   String kernel = '';
-  int crossChannel = 0;
+  double crossChannel = 0.0;
 
   void copyFrom(ConvolverState other) {
     enable = other.enable;
@@ -216,15 +218,15 @@ class ConvolverState {
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
     kernel = j['kernelFile'] as String? ?? kernel;
-    crossChannel = j['crossChannel'] as int? ?? crossChannel;
+    crossChannel = (j['crossChannel'] as num?)?.toDouble() ?? crossChannel;
   }
 }
 
 class FieldSurroundState {
   bool enable = false;
-  int widening = 0;
-  int midImage = 5;
-  int depth = 0;
+  double widening = 0.0;
+  double midImage = 1.5;
+  int depth = 200;
 
   void copyFrom(FieldSurroundState other) {
     enable = other.enable;
@@ -242,17 +244,17 @@ class FieldSurroundState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    widening = j['widening'] as int? ?? widening;
-    midImage = j['midImage'] as int? ?? midImage;
+    widening = (j['widening'] as num?)?.toDouble() ?? widening;
+    midImage = (j['midImage'] as num?)?.toDouble() ?? midImage;
     depth = j['depth'] as int? ?? depth;
   }
 }
 
 class DiffSurroundState {
   bool enable = false;
-  int delay = 5;
+  double delay = 5.0;
   bool reverse = false;
-  int wetDryMix = 100;
+  double wetDryMix = 1.0;
   int lpCutoff = 0;
 
   void copyFrom(DiffSurroundState other) {
@@ -273,9 +275,9 @@ class DiffSurroundState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    delay = j['delay'] as int? ?? delay;
+    delay = (j['delay'] as num?)?.toDouble() ?? delay;
     reverse = j['reverse'] as bool? ?? reverse;
-    wetDryMix = j['wetDryMix'] as int? ?? wetDryMix;
+    wetDryMix = (j['wetDryMix'] as num?)?.toDouble() ?? wetDryMix;
     lpCutoff = j['lpCutoff'] as int? ?? lpCutoff;
   }
 }
@@ -299,11 +301,11 @@ class HeadphoneSurroundState {
 
 class ReverbState {
   bool enable = false;
-  int roomSize = 0;
-  int width = 0;
-  int damp = 0;
-  int wet = 0;
-  int dry = 100;
+  double roomSize = 0.0;
+  double width = 0.0;
+  double damp = 0.5;
+  double wet = 0.0;
+  double dry = 1.0;
 
   void copyFrom(ReverbState other) {
     enable = other.enable;
@@ -325,24 +327,24 @@ class ReverbState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    roomSize = j['roomSize'] as int? ?? roomSize;
-    width = j['width'] as int? ?? width;
-    damp = j['damp'] as int? ?? damp;
-    wet = j['wet'] as int? ?? wet;
-    dry = j['dry'] as int? ?? dry;
+    roomSize = (j['roomSize'] as num?)?.toDouble() ?? roomSize;
+    width = (j['width'] as num?)?.toDouble() ?? width;
+    damp = (j['damp'] as num?)?.toDouble() ?? damp;
+    wet = (j['wet'] as num?)?.toDouble() ?? wet;
+    dry = (j['dry'] as num?)?.toDouble() ?? dry;
   }
 }
 
 class DynamicSystemState {
   bool enable = false;
   int device = 0;
-  int strength = 50;
+  double strength = 0.5;
   int xLow = 100;
   int xHigh = 5600;
   int yLow = 40;
   int yHigh = 80;
-  int sideGainLow = 50;
-  int sideGainHigh = 50;
+  double sideGainLow = 0.5;
+  double sideGainHigh = 0.5;
 
   void copyFrom(DynamicSystemState other) {
     enable = other.enable;
@@ -372,21 +374,21 @@ class DynamicSystemState {
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
     device = j['device'] as int? ?? device;
-    strength = j['strength'] as int? ?? strength;
+    strength = (j['strength'] as num?)?.toDouble() ?? strength;
     xLow = j['xLow'] as int? ?? xLow;
     xHigh = j['xHigh'] as int? ?? xHigh;
     yLow = j['yLow'] as int? ?? yLow;
     yHigh = j['yHigh'] as int? ?? yHigh;
-    sideGainLow = j['sideGainLow'] as int? ?? sideGainLow;
-    sideGainHigh = j['sideGainHigh'] as int? ?? sideGainHigh;
+    sideGainLow = (j['sideGainLow'] as num?)?.toDouble() ?? sideGainLow;
+    sideGainHigh = (j['sideGainHigh'] as num?)?.toDouble() ?? sideGainHigh;
   }
 }
 
 class BassState {
   bool enable = false;
   int mode = 0;
-  int frequency = 55;
-  int gain = 50;
+  int frequency = 60;
+  double gain = 0.5;
   bool antiPop = false;
 
   void copyFrom(BassState other) {
@@ -409,7 +411,7 @@ class BassState {
     enable = j['enable'] as bool? ?? enable;
     mode = j['mode'] as int? ?? mode;
     frequency = j['frequency'] as int? ?? frequency;
-    gain = j['gain'] as int? ?? gain;
+    gain = (j['gain'] as num?)?.toDouble() ?? gain;
     antiPop = j['antiPop'] as bool? ?? antiPop;
   }
 }
@@ -417,8 +419,8 @@ class BassState {
 class BassMonoState {
   bool enable = false;
   int mode = 0;
-  int frequency = 55;
-  int gain = 50;
+  int frequency = 60;
+  double gain = 0.5;
   bool antiPop = false;
 
   void copyFrom(BassMonoState other) {
@@ -441,7 +443,7 @@ class BassMonoState {
     enable = j['enable'] as bool? ?? enable;
     mode = j['mode'] as int? ?? mode;
     frequency = j['frequency'] as int? ?? frequency;
-    gain = j['gain'] as int? ?? gain;
+    gain = (j['gain'] as num?)?.toDouble() ?? gain;
     antiPop = j['antiPop'] as bool? ?? antiPop;
   }
 }
@@ -449,7 +451,7 @@ class BassMonoState {
 class ClarityState {
   bool enable = false;
   int mode = 0;
-  int gain = 50;
+  double gain = 0.5;
 
   void copyFrom(ClarityState other) {
     enable = other.enable;
@@ -466,7 +468,7 @@ class ClarityState {
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
     mode = j['mode'] as int? ?? mode;
-    gain = j['gain'] as int? ?? gain;
+    gain = (j['gain'] as num?)?.toDouble() ?? gain;
   }
 }
 
@@ -510,42 +512,42 @@ class AnalogXState {
 class MultibandCompressorState {
   static const bandCount = 5;
   bool enable = false;
-  List<int> thresholds = List.filled(5, -18);
-  List<int> ratios = List.filled(5, 50);
-  List<int> knees = List.filled(5, 0);
+  List<double> thresholds = List.filled(5, compressorDbToRaw(-18.0));
+  List<double> ratios = List.filled(5, compressorRatioToRaw(0.5));
+  List<double> knees = List.filled(5, 0.0);
   List<bool> kneeAutos = List.filled(5, true);
-  List<int> gains = List.filled(5, 0);
+  List<double> gains = List.filled(5, 0.0);
   List<bool> gainAutos = List.filled(5, true);
-  List<int> attacks = List.filled(5, 1);
+  List<double> attacks = List.filled(5, compressorMsToSeconds(1.0));
   List<bool> attackAutos = List.filled(5, true);
-  List<int> releases = List.filled(5, 100);
+  List<double> releases = List.filled(5, compressorMsToSeconds(100.0));
   List<bool> releaseAutos = List.filled(5, true);
-  List<int> kneeMultis = List.filled(5, 0);
-  List<int> maxAttacks = List.filled(5, 44);
-  List<int> maxReleases = List.filled(5, 200);
-  List<int> crests = List.filled(5, 100);
-  List<int> adapts = List.filled(5, 50);
+  List<double> kneeMultis = List.filled(5, 0.0);
+  List<double> maxAttacks = List.filled(5, compressorMsToSeconds(44.0));
+  List<double> maxReleases = List.filled(5, compressorMsToSeconds(200.0));
+  List<double> crests = List.filled(5, compressorMsToSeconds(100.0));
+  List<double> adapts = List.filled(5, compressorAdaptAmountToSeconds(0.5));
   List<bool> noClips = List.filled(5, true);
   List<bool> bandEnables = List.filled(5, true);
   List<int> crossovers = [120, 500, 4000, 8000];
 
   void copyFrom(MultibandCompressorState other) {
     enable = other.enable;
-    thresholds = List<int>.from(other.thresholds);
-    ratios = List<int>.from(other.ratios);
-    knees = List<int>.from(other.knees);
+    thresholds = List<double>.from(other.thresholds);
+    ratios = List<double>.from(other.ratios);
+    knees = List<double>.from(other.knees);
     kneeAutos = List<bool>.from(other.kneeAutos);
-    gains = List<int>.from(other.gains);
+    gains = List<double>.from(other.gains);
     gainAutos = List<bool>.from(other.gainAutos);
-    attacks = List<int>.from(other.attacks);
+    attacks = List<double>.from(other.attacks);
     attackAutos = List<bool>.from(other.attackAutos);
-    releases = List<int>.from(other.releases);
+    releases = List<double>.from(other.releases);
     releaseAutos = List<bool>.from(other.releaseAutos);
-    kneeMultis = List<int>.from(other.kneeMultis);
-    maxAttacks = List<int>.from(other.maxAttacks);
-    maxReleases = List<int>.from(other.maxReleases);
-    crests = List<int>.from(other.crests);
-    adapts = List<int>.from(other.adapts);
+    kneeMultis = List<double>.from(other.kneeMultis);
+    maxAttacks = List<double>.from(other.maxAttacks);
+    maxReleases = List<double>.from(other.maxReleases);
+    crests = List<double>.from(other.crests);
+    adapts = List<double>.from(other.adapts);
     noClips = List<bool>.from(other.noClips);
     bandEnables = List<bool>.from(other.bandEnables);
     crossovers = List<int>.from(other.crossovers);
@@ -585,46 +587,48 @@ class MultibandCompressorState {
     }
     if (j['thresholds'] is List) {
       thresholds = (j['thresholds'] as List)
-          .map((e) => (e as num).toInt())
+          .map((e) => (e as num).toDouble())
           .toList();
     }
     if (j['ratios'] is List) {
-      ratios = (j['ratios'] as List).map((e) => (e as num).toInt()).toList();
+      ratios = (j['ratios'] as List).map((e) => (e as num).toDouble()).toList();
     }
     if (j['gains'] is List) {
-      gains = (j['gains'] as List).map((e) => (e as num).toInt()).toList();
+      gains = (j['gains'] as List).map((e) => (e as num).toDouble()).toList();
     }
     if (j['knees'] is List) {
-      knees = (j['knees'] as List).map((e) => (e as num).toInt()).toList();
+      knees = (j['knees'] as List).map((e) => (e as num).toDouble()).toList();
     }
     if (j['kneeMultis'] is List) {
       kneeMultis = (j['kneeMultis'] as List)
-          .map((e) => (e as num).toInt())
+          .map((e) => (e as num).toDouble())
           .toList();
     }
     if (j['attacks'] is List) {
-      attacks = (j['attacks'] as List).map((e) => (e as num).toInt()).toList();
+      attacks = (j['attacks'] as List)
+          .map((e) => (e as num).toDouble())
+          .toList();
     }
     if (j['maxAttacks'] is List) {
       maxAttacks = (j['maxAttacks'] as List)
-          .map((e) => (e as num).toInt())
+          .map((e) => (e as num).toDouble())
           .toList();
     }
     if (j['releases'] is List) {
       releases = (j['releases'] as List)
-          .map((e) => (e as num).toInt())
+          .map((e) => (e as num).toDouble())
           .toList();
     }
     if (j['maxReleases'] is List) {
       maxReleases = (j['maxReleases'] as List)
-          .map((e) => (e as num).toInt())
+          .map((e) => (e as num).toDouble())
           .toList();
     }
     if (j['crests'] is List) {
-      crests = (j['crests'] as List).map((e) => (e as num).toInt()).toList();
+      crests = (j['crests'] as List).map((e) => (e as num).toDouble()).toList();
     }
     if (j['adapts'] is List) {
-      adapts = (j['adapts'] as List).map((e) => (e as num).toInt()).toList();
+      adapts = (j['adapts'] as List).map((e) => (e as num).toDouble()).toList();
     }
     if (j['kneeAutos'] is List) {
       kneeAutos = (j['kneeAutos'] as List).map((e) => e as bool).toList();
@@ -651,11 +655,11 @@ class DynamicEqState {
   List<int> freqs = List<int>.filled(capacity, 60)
     ..[1] = 150
     ..[2] = 400;
-  List<int> qs = List<int>.filled(capacity, 100)..[2] = 150;
-  List<int> gains = List<int>.filled(capacity, 0);
-  List<int> thresholds = List<int>.filled(capacity, -200);
-  List<int> attacks = List<int>.filled(capacity, 10);
-  List<int> releases = List<int>.filled(capacity, 100);
+  List<double> qs = List<double>.filled(capacity, 1.0)..[2] = 1.5;
+  List<double> gains = List<double>.filled(capacity, 0.0);
+  List<double> thresholds = List<double>.filled(capacity, -20.0);
+  List<double> attacks = List<double>.filled(capacity, 10.0);
+  List<double> releases = List<double>.filled(capacity, 100.0);
   List<int> filterTypes = List<int>.filled(capacity, 0);
 
   static List<int> _fit(List<dynamic> src, int fill) {
@@ -666,19 +670,27 @@ class DynamicEqState {
     return out;
   }
 
+  static List<double> _fitDouble(List<dynamic> src, double fill) {
+    final out = List<double>.filled(capacity, fill);
+    for (var i = 0; i < src.length && i < capacity; i++) {
+      out[i] = (src[i] as num).toDouble();
+    }
+    return out;
+  }
+
   void copyFrom(DynamicEqState other) {
     enable = other.enable;
     bandCount = other.bandCount;
     freqs = List<int>.from(other.freqs);
-    qs = List<int>.from(other.qs);
-    gains = List<int>.from(other.gains);
-    thresholds = List<int>.from(other.thresholds);
-    attacks = List<int>.from(other.attacks);
-    releases = List<int>.from(other.releases);
+    qs = List<double>.from(other.qs);
+    gains = List<double>.from(other.gains);
+    thresholds = List<double>.from(other.thresholds);
+    attacks = List<double>.from(other.attacks);
+    releases = List<double>.from(other.releases);
     filterTypes = List<int>.from(other.filterTypes);
   }
 
-  List<int> _active(List<int> src) =>
+  List<T> _active<T>(List<T> src) =>
       src.take(bandCount.clamp(0, capacity)).toList();
 
   Map<String, dynamic> toJson() => {
@@ -697,13 +709,15 @@ class DynamicEqState {
     enable = j['enable'] as bool? ?? enable;
     bandCount = j['bandCount'] as int? ?? bandCount;
     if (j['freqs'] is List) freqs = _fit(j['freqs'] as List, 60);
-    if (j['qs'] is List) qs = _fit(j['qs'] as List, 100);
-    if (j['gains'] is List) gains = _fit(j['gains'] as List, 0);
+    if (j['qs'] is List) qs = _fitDouble(j['qs'] as List, 1.0);
+    if (j['gains'] is List) gains = _fitDouble(j['gains'] as List, 0.0);
     if (j['thresholds'] is List) {
-      thresholds = _fit(j['thresholds'] as List, -200);
+      thresholds = _fitDouble(j['thresholds'] as List, -20.0);
     }
-    if (j['attacks'] is List) attacks = _fit(j['attacks'] as List, 10);
-    if (j['releases'] is List) releases = _fit(j['releases'] as List, 100);
+    if (j['attacks'] is List) attacks = _fitDouble(j['attacks'] as List, 10.0);
+    if (j['releases'] is List) {
+      releases = _fitDouble(j['releases'] as List, 100.0);
+    }
     if (j['filterTypes'] is List) {
       filterTypes = _fit(j['filterTypes'] as List, 0);
     }
@@ -712,9 +726,9 @@ class DynamicEqState {
 
 class StereoImagerState {
   bool enable = false;
-  int lowWidth = 100;
-  int midWidth = 100;
-  int highWidth = 100;
+  double lowWidth = 1.0;
+  double midWidth = 1.0;
+  double highWidth = 1.0;
   int lowCrossover = 200;
   int highCrossover = 4000;
 
@@ -738,9 +752,9 @@ class StereoImagerState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    lowWidth = j['lowWidth'] as int? ?? lowWidth;
-    midWidth = j['midWidth'] as int? ?? midWidth;
-    highWidth = j['highWidth'] as int? ?? highWidth;
+    lowWidth = (j['lowWidth'] as num?)?.toDouble() ?? lowWidth;
+    midWidth = (j['midWidth'] as num?)?.toDouble() ?? midWidth;
+    highWidth = (j['highWidth'] as num?)?.toDouble() ?? highWidth;
     lowCrossover = j['lowCrossover'] as int? ?? lowCrossover;
     highCrossover = j['highCrossover'] as int? ?? highCrossover;
   }
@@ -748,8 +762,8 @@ class StereoImagerState {
 
 class LufsState {
   bool enable = false;
-  int target = 140;
-  int maxGain = 60;
+  double target = -14.0;
+  double maxGain = 6.0;
   int speed = 1;
 
   void copyFrom(LufsState other) {
@@ -768,8 +782,8 @@ class LufsState {
 
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
-    target = j['target'] as int? ?? target;
-    maxGain = j['maxGain'] as int? ?? maxGain;
+    target = (j['target'] as num?)?.toDouble() ?? target;
+    maxGain = (j['maxGain'] as num?)?.toDouble() ?? maxGain;
     speed = j['speed'] as int? ?? speed;
   }
 }
@@ -777,9 +791,9 @@ class LufsState {
 class PsychoacousticBassState {
   bool enable = false;
   int cutoff = 80;
-  int intensity = 50;
+  double intensity = 0.5;
   int harmonicOrder = 3;
-  int originalLevel = 100;
+  double originalLevel = 1.0;
 
   void copyFrom(PsychoacousticBassState other) {
     enable = other.enable;
@@ -800,9 +814,9 @@ class PsychoacousticBassState {
   void loadFromJson(Map<String, dynamic> j) {
     enable = j['enable'] as bool? ?? enable;
     cutoff = j['cutoff'] as int? ?? cutoff;
-    intensity = j['intensity'] as int? ?? intensity;
+    intensity = (j['intensity'] as num?)?.toDouble() ?? intensity;
     harmonicOrder = j['harmonicOrder'] as int? ?? harmonicOrder;
-    originalLevel = j['originalLevel'] as int? ?? originalLevel;
+    originalLevel = (j['originalLevel'] as num?)?.toDouble() ?? originalLevel;
   }
 }
 
@@ -835,9 +849,9 @@ class SpeakerCorrectionState {
 }
 
 class OutputState {
-  int volume = 100;
-  int channelPan = 0;
-  int limiter = 100;
+  double volume = 1.0;
+  double channelPan = 0.0;
+  double limiter = 1.0;
 
   void copyFrom(OutputState other) {
     volume = other.volume;
@@ -852,9 +866,9 @@ class OutputState {
   };
 
   void loadFromJson(Map<String, dynamic> j) {
-    limiter = j['threshold'] as int? ?? limiter;
-    volume = j['outputVolume'] as int? ?? volume;
-    channelPan = j['channelPan'] as int? ?? channelPan;
+    limiter = (j['threshold'] as num?)?.toDouble() ?? limiter;
+    volume = (j['outputVolume'] as num?)?.toDouble() ?? volume;
+    channelPan = (j['channelPan'] as num?)?.toDouble() ?? channelPan;
   }
 }
 
@@ -997,93 +1011,93 @@ class ModeState {
   }
 
   void clampToRanges() {
-    out.limiter = ParamRanges.clampInt(
+    out.limiter = ParamRanges.clampDouble(
       'masterLimiter',
       'threshold',
       out.limiter,
     );
-    out.volume = ParamRanges.clampInt(
+    out.volume = ParamRanges.clampDouble(
       'masterLimiter',
       'outputVolume',
       out.volume,
     );
-    out.channelPan = ParamRanges.clampInt(
+    out.channelPan = ParamRanges.clampDouble(
       'masterLimiter',
       'channelPan',
       out.channelPan,
     );
 
-    playbackGainControl.strength = ParamRanges.clampInt(
+    playbackGainControl.strength = ParamRanges.clampDouble(
       'playbackGainControl',
       'strength',
       playbackGainControl.strength,
     );
-    playbackGainControl.maxGain = ParamRanges.clampInt(
+    playbackGainControl.maxGain = ParamRanges.clampDouble(
       'playbackGainControl',
       'maxGain',
       playbackGainControl.maxGain,
     );
-    playbackGainControl.outputThreshold = ParamRanges.clampInt(
+    playbackGainControl.outputThreshold = ParamRanges.clampDouble(
       'playbackGainControl',
       'outputThreshold',
       playbackGainControl.outputThreshold,
     );
 
-    lufs.target = ParamRanges.clampInt('lufs', 'target', lufs.target);
-    lufs.maxGain = ParamRanges.clampInt('lufs', 'maxGain', lufs.maxGain);
+    lufs.target = ParamRanges.clampDouble('lufs', 'target', lufs.target);
+    lufs.maxGain = ParamRanges.clampDouble('lufs', 'maxGain', lufs.maxGain);
     lufs.speed = ParamRanges.clampInt('lufs', 'speed', lufs.speed);
 
-    fetCompressor.threshold = ParamRanges.clampInt(
+    fetCompressor.threshold = ParamRanges.clampDouble(
       'fetCompressor',
       'threshold',
       fetCompressor.threshold,
     );
-    fetCompressor.ratio = ParamRanges.clampInt(
+    fetCompressor.ratio = ParamRanges.clampDouble(
       'fetCompressor',
       'ratio',
       fetCompressor.ratio,
     );
-    fetCompressor.knee = ParamRanges.clampInt(
+    fetCompressor.knee = ParamRanges.clampDouble(
       'fetCompressor',
       'knee',
       fetCompressor.knee,
     );
-    fetCompressor.kneeMulti = ParamRanges.clampInt(
+    fetCompressor.kneeMulti = ParamRanges.clampDouble(
       'fetCompressor',
       'kneeMulti',
       fetCompressor.kneeMulti,
     );
-    fetCompressor.gain = ParamRanges.clampInt(
+    fetCompressor.gain = ParamRanges.clampDouble(
       'fetCompressor',
       'gain',
       fetCompressor.gain,
     );
-    fetCompressor.attack = ParamRanges.clampInt(
+    fetCompressor.attack = ParamRanges.clampDouble(
       'fetCompressor',
       'attack',
       fetCompressor.attack,
     );
-    fetCompressor.maxAttack = ParamRanges.clampInt(
+    fetCompressor.maxAttack = ParamRanges.clampDouble(
       'fetCompressor',
       'maxAttack',
       fetCompressor.maxAttack,
     );
-    fetCompressor.release = ParamRanges.clampInt(
+    fetCompressor.release = ParamRanges.clampDouble(
       'fetCompressor',
       'release',
       fetCompressor.release,
     );
-    fetCompressor.maxRelease = ParamRanges.clampInt(
+    fetCompressor.maxRelease = ParamRanges.clampDouble(
       'fetCompressor',
       'maxRelease',
       fetCompressor.maxRelease,
     );
-    fetCompressor.crest = ParamRanges.clampInt(
+    fetCompressor.crest = ParamRanges.clampDouble(
       'fetCompressor',
       'crest',
       fetCompressor.crest,
     );
-    fetCompressor.adapt = ParamRanges.clampInt(
+    fetCompressor.adapt = ParamRanges.clampDouble(
       'fetCompressor',
       'adapt',
       fetCompressor.adapt,
@@ -1094,57 +1108,57 @@ class ModeState {
       'crossovers',
       multibandCompressor.crossovers,
     );
-    multibandCompressor.thresholds = ParamRanges.clampIntList(
+    multibandCompressor.thresholds = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'thresholds',
       multibandCompressor.thresholds,
     );
-    multibandCompressor.ratios = ParamRanges.clampIntList(
+    multibandCompressor.ratios = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'ratios',
       multibandCompressor.ratios,
     );
-    multibandCompressor.gains = ParamRanges.clampIntList(
+    multibandCompressor.gains = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'gains',
       multibandCompressor.gains,
     );
-    multibandCompressor.knees = ParamRanges.clampIntList(
+    multibandCompressor.knees = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'knees',
       multibandCompressor.knees,
     );
-    multibandCompressor.kneeMultis = ParamRanges.clampIntList(
+    multibandCompressor.kneeMultis = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'kneeMultis',
       multibandCompressor.kneeMultis,
     );
-    multibandCompressor.attacks = ParamRanges.clampIntList(
+    multibandCompressor.attacks = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'attacks',
       multibandCompressor.attacks,
     );
-    multibandCompressor.maxAttacks = ParamRanges.clampIntList(
+    multibandCompressor.maxAttacks = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'maxAttacks',
       multibandCompressor.maxAttacks,
     );
-    multibandCompressor.releases = ParamRanges.clampIntList(
+    multibandCompressor.releases = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'releases',
       multibandCompressor.releases,
     );
-    multibandCompressor.maxReleases = ParamRanges.clampIntList(
+    multibandCompressor.maxReleases = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'maxReleases',
       multibandCompressor.maxReleases,
     );
-    multibandCompressor.crests = ParamRanges.clampIntList(
+    multibandCompressor.crests = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'crests',
       multibandCompressor.crests,
     );
-    multibandCompressor.adapts = ParamRanges.clampIntList(
+    multibandCompressor.adapts = ParamRanges.clampDoubleList(
       'multibandCompressor',
       'adapts',
       multibandCompressor.adapts,
@@ -1155,7 +1169,7 @@ class ModeState {
       'strength',
       spectrumExtension.strength,
     );
-    spectrumExtension.exciter = ParamRanges.clampInt(
+    spectrumExtension.exciter = ParamRanges.clampDouble(
       'spectrumExtension',
       'exciter',
       spectrumExtension.exciter,
@@ -1168,40 +1182,40 @@ class ModeState {
       'freqs',
       dynamicEq.freqs,
     );
-    dynamicEq.qs = ParamRanges.clampIntList('dynamicEq', 'qs', dynamicEq.qs);
-    dynamicEq.gains = ParamRanges.clampIntList(
+    dynamicEq.qs = ParamRanges.clampDoubleList('dynamicEq', 'qs', dynamicEq.qs);
+    dynamicEq.gains = ParamRanges.clampDoubleList(
       'dynamicEq',
       'gains',
       dynamicEq.gains,
     );
-    dynamicEq.thresholds = ParamRanges.clampIntList(
+    dynamicEq.thresholds = ParamRanges.clampDoubleList(
       'dynamicEq',
       'thresholds',
       dynamicEq.thresholds,
     );
-    dynamicEq.attacks = ParamRanges.clampIntList(
+    dynamicEq.attacks = ParamRanges.clampDoubleList(
       'dynamicEq',
       'attacks',
       dynamicEq.attacks,
     );
-    dynamicEq.releases = ParamRanges.clampIntList(
+    dynamicEq.releases = ParamRanges.clampDoubleList(
       'dynamicEq',
       'releases',
       dynamicEq.releases,
     );
 
-    convolver.crossChannel = ParamRanges.clampInt(
+    convolver.crossChannel = ParamRanges.clampDouble(
       'convolver',
       'crossChannel',
       convolver.crossChannel,
     );
 
-    fieldSurround.widening = ParamRanges.clampInt(
+    fieldSurround.widening = ParamRanges.clampDouble(
       'fieldSurround',
       'widening',
       fieldSurround.widening,
     );
-    fieldSurround.midImage = ParamRanges.clampInt(
+    fieldSurround.midImage = ParamRanges.clampDouble(
       'fieldSurround',
       'midImage',
       fieldSurround.midImage,
@@ -1212,12 +1226,12 @@ class ModeState {
       fieldSurround.depth,
     );
 
-    diffSurround.delay = ParamRanges.clampInt(
+    diffSurround.delay = ParamRanges.clampDouble(
       'diffSurround',
       'delay',
       diffSurround.delay,
     );
-    diffSurround.wetDryMix = ParamRanges.clampInt(
+    diffSurround.wetDryMix = ParamRanges.clampDouble(
       'diffSurround',
       'wetDryMix',
       diffSurround.wetDryMix,
@@ -1228,17 +1242,17 @@ class ModeState {
       diffSurround.lpCutoff,
     );
 
-    stereoImager.lowWidth = ParamRanges.clampInt(
+    stereoImager.lowWidth = ParamRanges.clampDouble(
       'stereoImager',
       'lowWidth',
       stereoImager.lowWidth,
     );
-    stereoImager.midWidth = ParamRanges.clampInt(
+    stereoImager.midWidth = ParamRanges.clampDouble(
       'stereoImager',
       'midWidth',
       stereoImager.midWidth,
     );
-    stereoImager.highWidth = ParamRanges.clampInt(
+    stereoImager.highWidth = ParamRanges.clampDouble(
       'stereoImager',
       'highWidth',
       stereoImager.highWidth,
@@ -1260,17 +1274,17 @@ class ModeState {
       headphoneSurround.quality,
     );
 
-    reverb.roomSize = ParamRanges.clampInt(
+    reverb.roomSize = ParamRanges.clampDouble(
       'reverb',
       'roomSize',
       reverb.roomSize,
     );
-    reverb.width = ParamRanges.clampInt('reverb', 'width', reverb.width);
-    reverb.damp = ParamRanges.clampInt('reverb', 'damp', reverb.damp);
-    reverb.wet = ParamRanges.clampInt('reverb', 'wet', reverb.wet);
-    reverb.dry = ParamRanges.clampInt('reverb', 'dry', reverb.dry);
+    reverb.width = ParamRanges.clampDouble('reverb', 'width', reverb.width);
+    reverb.damp = ParamRanges.clampDouble('reverb', 'damp', reverb.damp);
+    reverb.wet = ParamRanges.clampDouble('reverb', 'wet', reverb.wet);
+    reverb.dry = ParamRanges.clampDouble('reverb', 'dry', reverb.dry);
 
-    dynamicSystem.strength = ParamRanges.clampInt(
+    dynamicSystem.strength = ParamRanges.clampDouble(
       'dynamicSystem',
       'strength',
       dynamicSystem.strength,
@@ -1295,12 +1309,12 @@ class ModeState {
       'yHigh',
       dynamicSystem.yHigh,
     );
-    dynamicSystem.sideGainLow = ParamRanges.clampInt(
+    dynamicSystem.sideGainLow = ParamRanges.clampDouble(
       'dynamicSystem',
       'sideGainLow',
       dynamicSystem.sideGainLow,
     );
-    dynamicSystem.sideGainHigh = ParamRanges.clampInt(
+    dynamicSystem.sideGainHigh = ParamRanges.clampDouble(
       'dynamicSystem',
       'sideGainHigh',
       dynamicSystem.sideGainHigh,
@@ -1311,7 +1325,7 @@ class ModeState {
       'cutoff',
       psychoacousticBass.cutoff,
     );
-    psychoacousticBass.intensity = ParamRanges.clampInt(
+    psychoacousticBass.intensity = ParamRanges.clampDouble(
       'psychoacousticBass',
       'intensity',
       psychoacousticBass.intensity,
@@ -1321,22 +1335,22 @@ class ModeState {
       'harmonicOrder',
       psychoacousticBass.harmonicOrder,
     );
-    psychoacousticBass.originalLevel = ParamRanges.clampInt(
+    psychoacousticBass.originalLevel = ParamRanges.clampDouble(
       'psychoacousticBass',
       'originalLevel',
       psychoacousticBass.originalLevel,
     );
 
     bass.frequency = ParamRanges.clampInt('bass', 'frequency', bass.frequency);
-    bass.gain = ParamRanges.clampInt('bass', 'gain', bass.gain);
+    bass.gain = ParamRanges.clampDouble('bass', 'gain', bass.gain);
     bassMono.frequency = ParamRanges.clampInt(
       'bassMono',
       'frequency',
       bassMono.frequency,
     );
-    bassMono.gain = ParamRanges.clampInt('bassMono', 'gain', bassMono.gain);
+    bassMono.gain = ParamRanges.clampDouble('bassMono', 'gain', bassMono.gain);
 
-    clarity.gain = ParamRanges.clampInt('clarity', 'gain', clarity.gain);
+    clarity.gain = ParamRanges.clampDouble('clarity', 'gain', clarity.gain);
   }
 }
 
@@ -1750,7 +1764,7 @@ class ViperState extends ChangeNotifier {
 
   Future<void> saveSettings() async {
     final data = <String, dynamic>{
-      'schemaVersion': 2,
+      'schemaVersion': 2.1,
       'preset': _active.toJson(),
     };
     await _settings.save(data);
@@ -1760,7 +1774,7 @@ class ViperState extends ChangeNotifier {
   void saveSettingsSync() {
     _saveCurrentDeviceSettings();
     final data = <String, dynamic>{
-      'schemaVersion': 2,
+      'schemaVersion': 2.1,
       'preset': _active.toJson(),
     };
     _settings.saveSync(data);
@@ -1856,7 +1870,7 @@ class ViperState extends ChangeNotifier {
 
   void savePreset(String name) {
     final body = <String, dynamic>{
-      'schemaVersion': 2,
+      'schemaVersion': 2.1,
       'name': name,
       'createdAt': DateTime.now().millisecondsSinceEpoch,
     };
@@ -1977,9 +1991,11 @@ class ViperState extends ChangeNotifier {
       _active.dynamicSystem.yHigh =
           json['yHigh'] as int? ?? _active.dynamicSystem.yHigh;
       _active.dynamicSystem.sideGainLow =
-          json['sideGainLow'] as int? ?? _active.dynamicSystem.sideGainLow;
+          (json['sideGainLow'] as num?)?.toDouble() ??
+          _active.dynamicSystem.sideGainLow;
       _active.dynamicSystem.sideGainHigh =
-          json['sideGainHigh'] as int? ?? _active.dynamicSystem.sideGainHigh;
+          (json['sideGainHigh'] as num?)?.toDouble() ??
+          _active.dynamicSystem.sideGainHigh;
       notifyListeners();
       if (!_suppressPush) {
         pushParams();

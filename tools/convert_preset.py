@@ -1,19 +1,20 @@
-#!/usr/bin/env python3
-"""Convert ViPER4Windows v1 preset JSON files to the v2 unified preset format.
+"""Convert ViPER4Windows preset JSON files to the v2.1 raw-value format.
 
 Run as:
 
-    python3 convert_preset.py preset.json
-    python3 convert_preset.py --out converted.json preset.json
-    python3 convert_preset.py --out v2_dir/ v1_dir/
+    uv run python tools/convert_preset.py preset.json
+    uv run python tools/convert_preset.py --out converted.json preset.json
+    uv run python tools/convert_preset.py --out v2_1_dir/ v2_dir/
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -52,82 +53,85 @@ REQUIRED_TOP_LEVEL_KEYS = {
 }
 
 RANGES: dict[tuple[str, str], tuple[float, float]] = {
-    ("masterLimiter", "threshold"): (30, 100),
-    ("masterLimiter", "outputVolume"): (1, 200),
-    ("masterLimiter", "channelPan"): (-100, 100),
-    ("playbackGainControl", "strength"): (50, 300),
-    ("playbackGainControl", "maxGain"): (100, 1000),
-    ("playbackGainControl", "outputThreshold"): (30, 100),
-    ("lufs", "target"): (80, 240),
-    ("lufs", "maxGain"): (0, 120),
+    ("masterLimiter", "threshold"): (0.3, 1.0),
+    ("masterLimiter", "outputVolume"): (0.01, 2.0),
+    ("masterLimiter", "channelPan"): (-1.0, 1.0),
+    ("playbackGainControl", "strength"): (0.5, 3.0),
+    ("playbackGainControl", "maxGain"): (1.0, 10.0),
+    ("playbackGainControl", "outputThreshold"): (0.3, 1.0),
+    ("lufs", "target"): (-24.0, -8.0),
+    ("lufs", "maxGain"): (0.0, 12.0),
     ("lufs", "speed"): (0, 2),
-    ("fetCompressor", "threshold"): (-48, 0),
-    ("fetCompressor", "ratio"): (0, 200),
-    ("fetCompressor", "knee"): (0, 12),
-    ("fetCompressor", "kneeMulti"): (0, 100),
-    ("fetCompressor", "gain"): (0, 24),
-    ("fetCompressor", "attack"): (1, 100),
-    ("fetCompressor", "maxAttack"): (1, 100),
-    ("fetCompressor", "release"): (5, 500),
-    ("fetCompressor", "maxRelease"): (5, 500),
-    ("fetCompressor", "crest"): (5, 300),
-    ("fetCompressor", "adapt"): (0, 200),
+    ("fetCompressor", "threshold"): (-48 * (math.log(10.0) / 20.0), 0.0),
+    ("fetCompressor", "ratio"): (-2.0, 0.0),
+    ("fetCompressor", "knee"): (0.0, 12 * (math.log(10.0) / 20.0)),
+    ("fetCompressor", "kneeMulti"): (0.0, 4.0),
+    ("fetCompressor", "gain"): (0.0, 24 * (math.log(10.0) / 20.0)),
+    ("fetCompressor", "attack"): (0.001, 0.1),
+    ("fetCompressor", "maxAttack"): (0.001, 0.1),
+    ("fetCompressor", "release"): (0.005, 0.5),
+    ("fetCompressor", "maxRelease"): (0.005, 0.5),
+    ("fetCompressor", "crest"): (0.005, 0.3),
+    ("fetCompressor", "adapt"): (1.0, 16.0),
     ("multibandCompressor", "crossovers"): (30, 16000),
-    ("multibandCompressor", "thresholds"): (-48, 0),
-    ("multibandCompressor", "ratios"): (0, 200),
-    ("multibandCompressor", "gains"): (0, 24),
-    ("multibandCompressor", "knees"): (0, 12),
-    ("multibandCompressor", "kneeMultis"): (0, 100),
-    ("multibandCompressor", "attacks"): (1, 100),
-    ("multibandCompressor", "maxAttacks"): (1, 100),
-    ("multibandCompressor", "releases"): (5, 500),
-    ("multibandCompressor", "maxReleases"): (5, 500),
-    ("multibandCompressor", "crests"): (5, 300),
-    ("multibandCompressor", "adapts"): (0, 200),
+    ("multibandCompressor", "thresholds"): (-48 * (math.log(10.0) / 20.0), 0.0),
+    ("multibandCompressor", "ratios"): (-2.0, 0.0),
+    ("multibandCompressor", "gains"): (0.0, 24 * (math.log(10.0) / 20.0)),
+    ("multibandCompressor", "knees"): (0.0, 12 * (math.log(10.0) / 20.0)),
+    ("multibandCompressor", "kneeMultis"): (0.0, 4.0),
+    ("multibandCompressor", "attacks"): (0.001, 0.1),
+    ("multibandCompressor", "maxAttacks"): (0.001, 0.1),
+    ("multibandCompressor", "releases"): (0.005, 0.5),
+    ("multibandCompressor", "maxReleases"): (0.005, 0.5),
+    ("multibandCompressor", "crests"): (0.005, 0.3),
+    ("multibandCompressor", "adapts"): (1.0, 16.0),
     ("spectrumExtension", "strength"): (2200, 8200),
-    ("spectrumExtension", "exciter"): (0, 100),
+    ("spectrumExtension", "exciter"): (0.0, 6.0),
     ("equalizer", "bands"): (-12.0, 12.0),
     ("dynamicEq", "freqs"): (20, 20000),
-    ("dynamicEq", "qs"): (50, 800),
-    ("dynamicEq", "gains"): (-120, 120),
-    ("dynamicEq", "thresholds"): (-800, 0),
-    ("dynamicEq", "attacks"): (1, 100),
-    ("dynamicEq", "releases"): (10, 500),
-    ("convolver", "crossChannel"): (0, 100),
-    ("fieldSurround", "widening"): (0, 8),
-    ("fieldSurround", "midImage"): (0, 10),
-    ("fieldSurround", "depth"): (0, 10),
-    ("diffSurround", "delay"): (1, 20),
-    ("diffSurround", "wetDryMix"): (0, 100),
+    ("dynamicEq", "qs"): (0.5, 8.0),
+    ("dynamicEq", "gains"): (-12.0, 12.0),
+    ("dynamicEq", "thresholds"): (-80.0, 0.0),
+    ("dynamicEq", "attacks"): (1.0, 100.0),
+    ("dynamicEq", "releases"): (10.0, 500.0),
+    ("convolver", "crossChannel"): (0.0, 1.0),
+    ("fieldSurround", "widening"): (0.0, 8.0),
+    ("fieldSurround", "midImage"): (1.0, 2.0),
+    ("fieldSurround", "depth"): (200, 950),
+    ("diffSurround", "delay"): (1.0, 20.0),
+    ("diffSurround", "wetDryMix"): (0.0, 1.0),
     ("diffSurround", "lpCutoff"): (0, 20000),
-    ("stereoImager", "lowWidth"): (0, 200),
-    ("stereoImager", "midWidth"): (0, 200),
-    ("stereoImager", "highWidth"): (0, 200),
+    ("stereoImager", "lowWidth"): (0.0, 2.0),
+    ("stereoImager", "midWidth"): (0.0, 2.0),
+    ("stereoImager", "highWidth"): (0.0, 2.0),
     ("stereoImager", "lowCrossover"): (80, 400),
     ("stereoImager", "highCrossover"): (2000, 8000),
     ("headphoneSurround", "quality"): (0, 4),
-    ("reverb", "roomSize"): (0, 10),
-    ("reverb", "width"): (0, 10),
-    ("reverb", "damp"): (0, 10),
-    ("reverb", "wet"): (0, 100),
-    ("reverb", "dry"): (0, 100),
-    ("dynamicSystem", "strength"): (0, 100),
+    ("reverb", "roomSize"): (0.0, 1.0),
+    ("reverb", "width"): (0.0, 1.0),
+    ("reverb", "damp"): (0.0, 1.0),
+    ("reverb", "wet"): (0.0, 1.0),
+    ("reverb", "dry"): (0.0, 1.0),
+    ("dynamicSystem", "strength"): (0.0, 1.0),
     ("dynamicSystem", "xLow"): (0, 2400),
     ("dynamicSystem", "xHigh"): (0, 12000),
     ("dynamicSystem", "yLow"): (0, 200),
     ("dynamicSystem", "yHigh"): (0, 300),
-    ("dynamicSystem", "sideGainLow"): (0, 100),
-    ("dynamicSystem", "sideGainHigh"): (0, 100),
+    ("dynamicSystem", "sideGainLow"): (0.0, 1.0),
+    ("dynamicSystem", "sideGainHigh"): (0.0, 1.0),
     ("psychoacousticBass", "cutoff"): (60, 150),
-    ("psychoacousticBass", "intensity"): (0, 100),
+    ("psychoacousticBass", "intensity"): (0.0, 1.0),
     ("psychoacousticBass", "harmonicOrder"): (2, 5),
-    ("psychoacousticBass", "originalLevel"): (0, 100),
-    ("bass", "frequency"): (0, 135),
-    ("bass", "gain"): (50, 1000),
-    ("bassMono", "frequency"): (0, 135),
-    ("bassMono", "gain"): (50, 1000),
-    ("clarity", "gain"): (0, 450),
+    ("psychoacousticBass", "originalLevel"): (0.0, 1.0),
+    ("bass", "frequency"): (15, 150),
+    ("bass", "gain"): (0.5, 10.0),
+    ("bassMono", "frequency"): (15, 150),
+    ("bassMono", "gain"): (0.5, 10.0),
+    ("clarity", "gain"): (0.0, 4.5),
 }
+
+LOG_GAIN_PER_DB = math.log(10.0) / 20.0
+V21_SCHEMA_VERSION = 2.1
 
 
 def _clamp_value(value: Any, lo: float, hi: float) -> Any:
@@ -147,6 +151,175 @@ def _clamp_ranges(v2: dict[str, Any]) -> dict[str, Any]:
         else:
             grp[field] = _clamp_value(val, lo, hi)
     return v2
+
+
+def _number(value: Any, default: float = 0.0) -> float:
+    if isinstance(value, bool):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _convert_field(
+    data: dict[str, Any],
+    group: str,
+    field: str,
+    convert: Any,
+) -> None:
+    grp = data.get(group)
+    if not isinstance(grp, dict) or field not in grp:
+        return
+    grp[field] = convert(grp[field])
+
+
+def _convert_list_field(
+    data: dict[str, Any],
+    group: str,
+    field: str,
+    convert: Any,
+) -> None:
+    grp = data.get(group)
+    if not isinstance(grp, dict) or not isinstance(grp.get(field), list):
+        return
+    grp[field] = [convert(x) for x in grp[field]]
+
+
+def _percent_to_scale(value: Any) -> float:
+    return _number(value) / 100.0
+
+
+def _tenths_to_float(value: Any) -> float:
+    return _number(value) / 10.0
+
+
+def _db_to_compressor_raw(value: Any) -> float:
+    return _number(value) * LOG_GAIN_PER_DB
+
+
+def _ratio_to_raw(value: Any) -> float:
+    return -_number(value) / 100.0
+
+
+def _knee_multi_to_raw(value: Any) -> float:
+    return _number(value) / 25.0
+
+
+def _ms_to_seconds(value: Any) -> float:
+    return _number(value) / 1000.0
+
+
+def _adapt_to_seconds(value: Any) -> float:
+    return math.pow(4.0, _number(value) / 100.0)
+
+
+def _bass_frequency_to_raw(value: Any) -> int:
+    return int(_number(value) + 15)
+
+
+def _field_surround_mid_image_to_raw(value: Any) -> float:
+    return 1.0 + _number(value) / 10.0
+
+
+def _field_surround_depth_to_raw(value: Any) -> int:
+    return int(_number(value) * 75.0 + 200.0)
+
+
+def _spectrum_exciter_to_raw(value: Any) -> float:
+    return _number(value) * 0.056
+
+
+def convert_v2_to_v21(v2: dict[str, Any]) -> dict[str, Any]:
+    v21 = deepcopy(v2)
+    v21["schemaVersion"] = V21_SCHEMA_VERSION
+
+    for field in ("threshold", "outputVolume"):
+        _convert_field(v21, "masterLimiter", field, _percent_to_scale)
+    _convert_field(v21, "masterLimiter", "channelPan", _percent_to_scale)
+
+    for field in ("strength", "maxGain", "outputThreshold"):
+        _convert_field(v21, "playbackGainControl", field, _percent_to_scale)
+
+    _convert_field(v21, "lufs", "target", lambda v: -_tenths_to_float(v))
+    _convert_field(v21, "lufs", "maxGain", _tenths_to_float)
+
+    for field in ("threshold", "knee", "gain"):
+        _convert_field(v21, "fetCompressor", field, _db_to_compressor_raw)
+    _convert_field(v21, "fetCompressor", "ratio", _ratio_to_raw)
+    _convert_field(v21, "fetCompressor", "kneeMulti", _knee_multi_to_raw)
+    for field in ("attack", "maxAttack", "release", "maxRelease", "crest"):
+        _convert_field(v21, "fetCompressor", field, _ms_to_seconds)
+    _convert_field(v21, "fetCompressor", "adapt", _adapt_to_seconds)
+
+    for field in ("thresholds", "gains", "knees"):
+        _convert_list_field(v21, "multibandCompressor", field, _db_to_compressor_raw)
+    _convert_list_field(v21, "multibandCompressor", "ratios", _ratio_to_raw)
+    _convert_list_field(v21, "multibandCompressor", "kneeMultis", _knee_multi_to_raw)
+    for field in ("attacks", "maxAttacks", "releases", "maxReleases", "crests"):
+        _convert_list_field(v21, "multibandCompressor", field, _ms_to_seconds)
+    _convert_list_field(v21, "multibandCompressor", "adapts", _adapt_to_seconds)
+
+    _convert_field(v21, "spectrumExtension", "exciter", _spectrum_exciter_to_raw)
+
+    _convert_list_field(v21, "dynamicEq", "qs", _percent_to_scale)
+    for field in ("gains", "thresholds"):
+        _convert_list_field(v21, "dynamicEq", field, _tenths_to_float)
+    dynamic_eq = v21.get("dynamicEq")
+    if isinstance(dynamic_eq, dict):
+        band_count = dynamic_eq.get("bandCount")
+        if isinstance(band_count, int) and 1 <= band_count <= DYNAMIC_EQ_BAND_CAPACITY:
+            for field in (
+                "freqs",
+                "qs",
+                "gains",
+                "thresholds",
+                "attacks",
+                "releases",
+                "filterTypes",
+            ):
+                if isinstance(dynamic_eq.get(field), list):
+                    dynamic_eq[field] = dynamic_eq[field][:band_count]
+
+    _convert_field(v21, "convolver", "crossChannel", _percent_to_scale)
+    _convert_field(v21, "fieldSurround", "midImage", _field_surround_mid_image_to_raw)
+    _convert_field(v21, "fieldSurround", "depth", _field_surround_depth_to_raw)
+
+    _convert_field(v21, "diffSurround", "wetDryMix", _percent_to_scale)
+
+    for field in ("lowWidth", "midWidth", "highWidth"):
+        _convert_field(v21, "stereoImager", field, _percent_to_scale)
+
+    for field in ("roomSize", "width", "damp"):
+        _convert_field(v21, "reverb", field, _tenths_to_float)
+    for field in ("wet", "dry"):
+        _convert_field(v21, "reverb", field, _percent_to_scale)
+
+    _convert_field(v21, "dynamicSystem", "strength", _percent_to_scale)
+    for field in ("sideGainLow", "sideGainHigh"):
+        _convert_field(v21, "dynamicSystem", field, _percent_to_scale)
+
+    for field in ("intensity", "originalLevel"):
+        _convert_field(v21, "psychoacousticBass", field, _percent_to_scale)
+
+    _convert_field(v21, "bass", "frequency", _bass_frequency_to_raw)
+    _convert_field(v21, "bass", "gain", _percent_to_scale)
+    _convert_field(v21, "bassMono", "frequency", _bass_frequency_to_raw)
+    _convert_field(v21, "bassMono", "gain", _percent_to_scale)
+    _convert_field(v21, "clarity", "gain", _percent_to_scale)
+
+    return _clamp_ranges(v21)
+
+
+def convert_to_v21(source: dict[str, Any]) -> dict[str, Any]:
+    schema_version = source.get("schemaVersion")
+    if schema_version == V21_SCHEMA_VERSION:
+        return _clamp_ranges(deepcopy(source))
+    if schema_version == 2:
+        return convert_v2_to_v21(source)
+    if schema_version is not None:
+        raise ValueError(f"unsupported schemaVersion: {schema_version!r}")
+    return convert_v2_to_v21(convert_v1_to_v2(source))
 
 
 def _convert_master_limiter(v1: dict[str, Any]) -> dict[str, Any]:
@@ -464,23 +637,25 @@ def convert_v1_to_v2(v1: dict[str, Any]) -> dict[str, Any]:
         "analogX": _convert_analog_x(v1),
         "speakerCorrection": _convert_speaker_correction(v1),
     }
-    return _clamp_ranges(v2)
+    return v2
 
 
-def validate_v2(v2: dict[str, Any]) -> None:
-    missing = REQUIRED_TOP_LEVEL_KEYS - set(v2.keys())
+def validate_v21(v21: dict[str, Any]) -> None:
+    missing = REQUIRED_TOP_LEVEL_KEYS - set(v21.keys())
     if missing:
-        raise ValueError(f"v2 output missing keys: {sorted(missing)}")
-    if v2["schemaVersion"] != 2:
-        raise ValueError(f"schemaVersion must be 2, got {v2['schemaVersion']!r}")
-
-    forbidden_top = FORBIDDEN_KEYS & set(v2.keys())
-    if forbidden_top:
+        raise ValueError(f"v2.1 output missing keys: {sorted(missing)}")
+    if v21["schemaVersion"] != V21_SCHEMA_VERSION:
         raise ValueError(
-            f"v2 output contains forbidden top-level keys: {sorted(forbidden_top)}"
+            f"schemaVersion must be {V21_SCHEMA_VERSION}, got {v21['schemaVersion']!r}"
         )
 
-    mbc = v2["multibandCompressor"]
+    forbidden_top = FORBIDDEN_KEYS & set(v21.keys())
+    if forbidden_top:
+        raise ValueError(
+            f"v2.1 output contains forbidden top-level keys: {sorted(forbidden_top)}"
+        )
+
+    mbc = v21["multibandCompressor"]
     n = MULTIBAND_COMPRESSOR_BAND_COUNT
     for field in (
         "bandEnables",
@@ -511,7 +686,7 @@ def validate_v2(v2: dict[str, Any]) -> None:
             f"got {len(mbc['crossovers'])}"
         )
 
-    dyn = v2["dynamicEq"]
+    dyn = v21["dynamicEq"]
     band_count = dyn["bandCount"]
     if not 1 <= band_count <= DYNAMIC_EQ_BAND_CAPACITY:
         raise ValueError(
@@ -532,7 +707,7 @@ def validate_v2(v2: dict[str, Any]) -> None:
                 f"got {len(dyn[field])}"
             )
 
-    sc = v2["speakerCorrection"]
+    sc = v21["speakerCorrection"]
     if set(sc.keys()) != {"enable"}:
         raise ValueError(
             f"speakerCorrection must contain only 'enable' (SCHEMA.md §6.2), "
@@ -547,10 +722,10 @@ def _read_input(source: str) -> dict[str, Any]:
         return json.load(fh)
 
 
-def _write_output(target: str, v2: dict[str, Any], pretty: bool) -> None:
+def _write_output(target: str, v21: dict[str, Any], pretty: bool) -> None:
     indent = 2 if pretty else None
     separators = (",", ": ") if pretty else (",", ":")
-    payload = json.dumps(v2, indent=indent, separators=separators, ensure_ascii=False)
+    payload = json.dumps(v21, indent=indent, separators=separators, ensure_ascii=False)
     if target == "-":
         sys.stdout.write(payload)
         if pretty:
@@ -563,25 +738,25 @@ def _write_output(target: str, v2: dict[str, Any], pretty: bool) -> None:
 
 
 def _convert_path(input_path: Path, output_path: Path, pretty: bool) -> None:
-    v1 = _read_input(str(input_path))
-    v2 = convert_v1_to_v2(v1)
-    validate_v2(v2)
-    _write_output(str(output_path), v2, pretty)
+    data = _read_input(str(input_path))
+    v21 = convert_to_v21(data)
+    validate_v21(v21)
+    _write_output(str(output_path), v21, pretty)
 
 
 def _default_output_for_file(input_path: Path) -> Path:
-    return input_path.with_suffix(".v2.json")
+    return input_path.with_suffix(".v2.1.json")
 
 
 def _run(args: argparse.Namespace) -> int:
     pretty = args.pretty if args.pretty is not None else True
 
     if args.input == "-":
-        v1 = _read_input("-")
-        v2 = convert_v1_to_v2(v1)
-        validate_v2(v2)
+        data = _read_input("-")
+        v21 = convert_to_v21(data)
+        validate_v21(v21)
         target = args.out if args.out else "-"
-        _write_output(target, v2, pretty)
+        _write_output(target, v21, pretty)
         return 0
 
     input_path = Path(args.input)
@@ -605,14 +780,14 @@ def _run(args: argparse.Namespace) -> int:
         if args.out:
             output_dir = Path(args.out)
         else:
-            output_dir = input_path / "v2"
+            output_dir = input_path / "v2.1"
         output_dir.mkdir(parents=True, exist_ok=True)
         files = sorted(p for p in input_path.glob("*.json") if p.is_file())
         if not files:
             print(f"error: no .json files in directory: {input_path}", file=sys.stderr)
             return 2
         for f in files:
-            target = output_dir / f"{f.stem}.v2.json"
+            target = output_dir / f"{f.stem}.v2.1.json"
             _convert_path(f, target, pretty)
             print(f"converted: {f} -> {target}", file=sys.stderr)
         return 0
@@ -623,7 +798,7 @@ def _run(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Convert ViPER4Windows v1 preset JSON files to the v2 unified format.",
+        description="Convert ViPER4Windows preset JSON files to the v2.1 raw-value format.",
     )
     parser.add_argument(
         "input",
@@ -632,8 +807,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         help=(
-            "Output path. For a file input, default is '<input>.v2.json'. "
-            "For a directory input, default is '<input>/v2/'. "
+            "Output path. For a file input, default is '<input>.v2.1.json'. "
+            "For a directory input, default is '<input>/v2.1/'. "
             "Use '-' to write the converted JSON to stdout (only with file/stdin input)."
         ),
     )
