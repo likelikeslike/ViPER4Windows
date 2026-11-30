@@ -19,6 +19,18 @@ import 'package:viper4windows/services/shared_memory_service.dart';
 
 final _log = AppLogger('ViperState');
 
+class PresetFileInfo {
+  final String name;
+  final int createdAt;
+  final int updatedAt;
+
+  const PresetFileInfo({
+    required this.name,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+}
+
 class PlaybackGainControlState {
   bool enable = false;
   double strength = 1.0;
@@ -1869,10 +1881,13 @@ class ViperState extends ChangeNotifier {
   }
 
   void savePreset(String name) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final existingInfo = presetInfo(name);
     final body = <String, dynamic>{
       'schemaVersion': 2.1,
       'name': name,
-      'createdAt': DateTime.now().millisecondsSinceEpoch,
+      'createdAt': existingInfo?.createdAt ?? now,
+      'updatedAt': now,
     };
     body.addAll(_active.toJson());
     final json = jsonEncode(body);
@@ -1905,6 +1920,35 @@ class ViperState extends ChangeNotifier {
   void deletePreset(String name) {
     _fileManager.deleteFile('$name.json', ProfileFileType.preset);
     refreshFileLists();
+  }
+
+  PresetFileInfo? presetInfo(String name) {
+    final path = _fileManager.filePath('$name.json', ProfileFileType.preset);
+    final file = File(path);
+    if (!file.existsSync()) return null;
+    final stat = file.statSync();
+    final fallbackCreated = stat.changed.millisecondsSinceEpoch;
+    final fallbackUpdated = stat.modified.millisecondsSinceEpoch;
+    try {
+      final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      return PresetFileInfo(
+        name: name,
+        createdAt: (json['createdAt'] as num?)?.toInt() ?? fallbackCreated,
+        updatedAt: (json['updatedAt'] as num?)?.toInt() ?? fallbackUpdated,
+      );
+    } catch (e) {
+      _log.error('Preset info read failed: $e');
+      return PresetFileInfo(
+        name: name,
+        createdAt: fallbackCreated,
+        updatedAt: fallbackUpdated,
+      );
+    }
+  }
+
+  Future<void> revealPreset(String name) async {
+    final path = _fileManager.filePath('$name.json', ProfileFileType.preset);
+    await Process.run('explorer.exe', ['/select,$path']);
   }
 
   Map<String, dynamic>? deviceSettings(String deviceId) =>

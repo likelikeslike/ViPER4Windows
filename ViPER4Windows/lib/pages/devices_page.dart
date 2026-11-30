@@ -144,7 +144,7 @@ class _DevicesPageState extends State<DevicesPage> {
       context: context,
       builder: (ctx) => ContentDialog(
         constraints: const BoxConstraints(maxWidth: 360, maxHeight: 200),
-        title: Text(l.deviceRenameTitle),
+        title: Text(l.renameTitle),
         content: TextBox(
           controller: controller,
           placeholder: l.deviceRenameHint,
@@ -305,7 +305,7 @@ class _DevicesPageState extends State<DevicesPage> {
                   const SizedBox(width: 16),
                   _actionButton(
                     icon: FluentIcons.edit,
-                    label: l.deviceRenameTitle,
+                    label: l.renameTitle,
                     onPressed: () =>
                         _showRenameDialog(state, deviceId, deviceName),
                   ),
