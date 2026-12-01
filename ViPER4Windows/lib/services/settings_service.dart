@@ -7,6 +7,7 @@ final _log = AppLogger('Settings');
 
 class SettingsService {
   late final String _settingsPath;
+  late final String _localePath;
 
   SettingsService() {
     final appData = Platform.environment['APPDATA'] ?? '';
@@ -15,6 +16,29 @@ class SettingsService {
       dir.createSync(recursive: true);
     }
     _settingsPath = '${dir.path}\\settings.json';
+    _localePath = '${dir.path}\\.locale';
+  }
+
+  String? loadLocale() {
+    try {
+      final file = File(_localePath);
+      if (!file.existsSync()) return null;
+      final locale = file.readAsStringSync().trim();
+      return locale == 'en' || locale == 'zh_CN' || locale == 'zh_TW'
+          ? locale
+          : null;
+    } catch (e) {
+      _log.error('Locale load failed: $e');
+      return null;
+    }
+  }
+
+  void saveLocale(String locale) {
+    try {
+      File(_localePath).writeAsStringSync(locale);
+    } catch (e) {
+      _log.error('Locale save failed: $e');
+    }
   }
 
   Future<void> save(Map<String, dynamic> data) async {

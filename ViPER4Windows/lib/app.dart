@@ -15,6 +15,7 @@ import 'package:viper4windows/pages/preset_page.dart';
 import 'package:viper4windows/pages/spatial_page.dart';
 import 'package:viper4windows/pages/tone_page.dart';
 import 'package:viper4windows/services/file_logger.dart';
+import 'package:viper4windows/services/settings_service.dart';
 import 'package:viper4windows/theme/app_colors.dart';
 import 'package:viper4windows/widgets/status_indicator.dart';
 import 'package:window_manager/window_manager.dart';
@@ -24,7 +25,9 @@ const _navBg = Color(0xFF0F3460);
 final _log = AppLogger('App');
 
 class ViperApp extends StatefulWidget {
-  const ViperApp({super.key});
+  const ViperApp({required this.settings, super.key});
+
+  final SettingsService settings;
 
   @override
   State<ViperApp> createState() => _ViperAppState();
@@ -33,7 +36,19 @@ class ViperApp extends StatefulWidget {
 class _ViperAppState extends State<ViperApp> {
   Locale? _locale;
 
+  @override
+  void initState() {
+    super.initState();
+    _locale = switch (widget.settings.loadLocale()) {
+      'en' => const Locale('en'),
+      'zh_CN' => const Locale('zh', 'CN'),
+      'zh_TW' => const Locale('zh', 'TW'),
+      _ => null,
+    };
+  }
+
   void _setLocale(Locale locale) {
+    widget.settings.saveLocale(locale.toString());
     setState(() => _locale = locale);
   }
 

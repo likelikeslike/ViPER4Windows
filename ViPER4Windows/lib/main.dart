@@ -92,7 +92,7 @@ void main(List<String> args) async {
   runApp(
     ChangeNotifierProvider<ViperState>(
       create: (_) => viperState,
-      child: const ViperApp(),
+      child: ViperApp(settings: settings),
     ),
   );
 }
