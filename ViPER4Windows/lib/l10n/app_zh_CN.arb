@@ -7,7 +7,7 @@
   "navSpatial": "空间",
   "navDynamics": "动态",
   "navPresets": "预设",
-  "navDriverStatus": "驱动状态",
+  "navSettings": "设置",
   "master": "总开关",
   "headphone": "耳机",
   "speaker": "扬声器",
@@ -178,7 +178,9 @@
       }
     }
   },
-  "pageDriverStatus": "驱动状态",
+  "pageSettings": "设置",
+  "language": "语言",
+  "languageName": "简体中文",
   "apoStatus": "APO 状态",
   "driver": "驱动程序",
   "installed": "已安装",

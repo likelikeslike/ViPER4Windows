@@ -8,16 +8,18 @@ import 'package:viper4windows/services/apo_registration_service.dart';
 import 'package:viper4windows/services/file_logger.dart';
 import 'package:viper4windows/theme/app_colors.dart';
 
-final _log = AppLogger('DriverPage');
+final _log = AppLogger('SettingsPage');
 
-class DriverPage extends StatefulWidget {
-  const DriverPage({super.key});
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({required this.onLocaleChanged, super.key});
+
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
-  State<DriverPage> createState() => _DriverPageState();
+  State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _DriverPageState extends State<DriverPage> {
+class _SettingsPageState extends State<SettingsPage> {
   final ApoRegistrationService _registration = ApoRegistrationService();
   List<ApoEndpointInfo> _endpoints = [];
   bool _loading = false;
@@ -150,7 +152,7 @@ class _DriverPageState extends State<DriverPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Text(
-          l.pageDriverStatus,
+          l.pageSettings,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -158,6 +160,8 @@ class _DriverPageState extends State<DriverPage> {
           ),
         ),
         const SizedBox(height: 16),
+        _buildLanguageCard(l),
+        const SizedBox(height: 12),
         _buildStatusCard(state, l),
         const SizedBox(height: 12),
         _buildEndpointsCard(l),
@@ -166,6 +170,48 @@ class _DriverPageState extends State<DriverPage> {
         const SizedBox(height: 12),
         _buildStartAtBootCard(l),
       ],
+    );
+  }
+
+  Widget _buildLanguageCard(S l) {
+    final locale = Localizations.localeOf(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Text(
+            l.language,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: AppColors.enabledText,
+            ),
+          ),
+          const Spacer(),
+          DropDownButton(
+            leading: const Icon(FluentIcons.locale_language, size: 14),
+            title: Text(l.languageName),
+            items: [
+              for (final languageLocale in S.supportedLocales.where(
+                (candidate) => candidate != const Locale('zh'),
+              ))
+                MenuFlyoutItem(
+                  text: Text(lookupS(languageLocale).languageName),
+                  selected: locale == languageLocale ||
+                      locale == const Locale('zh') &&
+                          languageLocale == const Locale('zh', 'TW'),
+                  onPressed: () => widget.onLocaleChanged(languageLocale),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

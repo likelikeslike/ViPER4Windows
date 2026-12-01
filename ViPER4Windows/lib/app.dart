@@ -7,7 +7,7 @@ import 'package:system_tray/system_tray.dart';
 import 'package:viper4windows/l10n/app_localizations.dart';
 import 'package:viper4windows/models/viper_state.dart';
 import 'package:viper4windows/pages/devices_page.dart';
-import 'package:viper4windows/pages/driver_page.dart';
+import 'package:viper4windows/pages/settings_page.dart';
 import 'package:viper4windows/pages/dynamics_page.dart';
 import 'package:viper4windows/pages/equalizer_page.dart';
 import 'package:viper4windows/pages/output_page.dart';
@@ -277,8 +277,6 @@ class _ShellState extends State<_Shell> with WindowListener {
                   ],
                 ),
               ),
-            _buildLanguageMenu(context),
-            const SizedBox(width: 8),
             _buildMasterToggle(state, l),
             const SizedBox(width: 8),
           ],
@@ -328,46 +326,9 @@ class _ShellState extends State<_Shell> with WindowListener {
             body: const PresetPage(),
           ),
           PaneItem(
-            icon: Icon(FluentIcons.info, size: 16.0),
-            title: Text(l.navDriverStatus),
-            body: const DriverPage(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLanguageMenu(BuildContext context) {
-    final locale = Localizations.localeOf(context);
-    final isChinese = locale.languageCode == 'zh';
-    final isSimplified = isChinese && locale.countryCode == 'CN';
-
-    return Tooltip(
-      message: 'Language / 语言',
-      child: DropDownButton(
-        leading: const Icon(FluentIcons.locale_language, size: 14),
-        title: Text(
-          isChinese ? '中文' : 'English',
-          style: const TextStyle(fontSize: 11),
-        ),
-        items: [
-          MenuFlyoutItem(
-            leading: const Icon(FluentIcons.locale_language, size: 14),
-            text: const Text('简体中文 / Simplified'),
-            selected: isSimplified,
-            onPressed: () => widget.onLocaleChanged(const Locale('zh', 'CN')),
-          ),
-          MenuFlyoutItem(
-            leading: const Icon(FluentIcons.locale_language, size: 14),
-            text: const Text('繁體中文 / Traditional'),
-            selected: isChinese && !isSimplified,
-            onPressed: () => widget.onLocaleChanged(const Locale('zh', 'TW')),
-          ),
-          MenuFlyoutItem(
-            leading: const Icon(FluentIcons.locale_language, size: 14),
-            text: const Text('English / 英文'),
-            selected: !isChinese,
-            onPressed: () => widget.onLocaleChanged(const Locale('en')),
+            icon: Icon(FluentIcons.settings, size: 16.0),
+            title: Text(l.navSettings),
+            body: SettingsPage(onLocaleChanged: widget.onLocaleChanged),
           ),
         ],
       ),

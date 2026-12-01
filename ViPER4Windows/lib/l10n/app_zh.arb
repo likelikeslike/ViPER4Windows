@@ -7,7 +7,7 @@
   "navSpatial": "空間",
   "navDynamics": "動態",
   "navPresets": "預設",
-  "navDriverStatus": "驅動狀態",
+  "navSettings": "設定",
   "master": "總開關",
   "headphone": "耳機",
   "speaker": "喇叭",
@@ -178,7 +178,9 @@
       }
     }
   },
-  "pageDriverStatus": "驅動狀態",
+  "pageSettings": "設定",
+  "language": "語言",
+  "languageName": "繁體中文",
   "apoStatus": "APO 狀態",
   "driver": "驅動程式",
   "installed": "已安裝",

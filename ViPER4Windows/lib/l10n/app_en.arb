@@ -7,7 +7,7 @@
   "navSpatial": "Spatial",
   "navDynamics": "Dynamics",
   "navPresets": "Presets",
-  "navDriverStatus": "Driver Status",
+  "navSettings": "Settings",
   "master": "Master",
   "headphone": "Headphone",
   "speaker": "Speaker",
@@ -178,7 +178,9 @@
       }
     }
   },
-  "pageDriverStatus": "Driver Status",
+  "pageSettings": "Settings",
+  "language": "Language",
+  "languageName": "English",
   "apoStatus": "APO Status",
   "driver": "Driver",
   "installed": "Installed",
