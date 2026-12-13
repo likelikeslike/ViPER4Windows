@@ -65,7 +65,7 @@ class _ViperAppState extends State<ViperApp> {
         GlobalCupertinoLocalizations.delegate,
         FluentLocalizations.delegate,
       ],
-      supportedLocales: S.supportedLocales,
+      supportedLocales: SettingsPage.supportedLocales,
       themeMode: ThemeMode.dark,
       darkTheme: FluentThemeData(
         brightness: Brightness.dark,

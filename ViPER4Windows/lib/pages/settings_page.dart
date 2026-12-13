@@ -13,6 +13,12 @@ final _log = AppLogger('SettingsPage');
 class SettingsPage extends StatefulWidget {
   const SettingsPage({required this.onLocaleChanged, super.key});
 
+  static const supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('zh', 'CN'),
+    Locale('zh', 'TW'),
+  ];
+
   final ValueChanged<Locale> onLocaleChanged;
 
   @override
@@ -198,14 +204,10 @@ class _SettingsPageState extends State<SettingsPage> {
             leading: const Icon(FluentIcons.locale_language, size: 14),
             title: Text(l.languageName),
             items: [
-              for (final languageLocale in S.supportedLocales.where(
-                (candidate) => candidate != const Locale('zh'),
-              ))
+              for (final languageLocale in SettingsPage.supportedLocales)
                 MenuFlyoutItem(
                   text: Text(lookupS(languageLocale).languageName),
-                  selected: locale == languageLocale ||
-                      locale == const Locale('zh') &&
-                          languageLocale == const Locale('zh', 'TW'),
+                  selected: locale == languageLocale,
                   onPressed: () => widget.onLocaleChanged(languageLocale),
                 ),
             ],
